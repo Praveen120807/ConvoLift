@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { Card } from '../Card';
+import { StatusBadge } from '../StatusBadge';
+import { cn } from '../../utils/cn';
+
+const ISSUE_META = {
+  grammar: {
+    label: 'Grammar',
+    tone: 'warning',
+    highlight: 'border-l-warning bg-warning-soft/40',
+  },
+  vocabulary: {
+    label: 'Vocabulary',
+    tone: 'accent',
+    highlight: 'border-l-accent bg-accent-soft/45',
+  },
+  filler: {
+    label: 'Filler words',
+    tone: 'neutral',
+    highlight: 'border-l-border-strong bg-surface-subtle/70',
+  },
+};
+
+export function TranscriptSection({ transcript = [] }) {
+  const [showHighlightsOnly, setShowHighlightsOnly] = useState(false);
+
+  const visibleSentences = showHighlightsOnly
+    ? transcript.filter((sentence) => sentence.issues?.length > 0)
+    : transcript;
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight text-ink">
+            Transcript
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Sentences with mock feedback notes are highlighted so you can scan
+            areas to tighten first.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowHighlightsOnly((prev) => !prev)}
+          className={cn(
+            'self-start rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:self-auto',
+            showHighlightsOnly
+              ? 'border-accent-border bg-accent-soft text-accent'
+              : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+          )}
+        >
+          {showHighlightsOnly ? 'Show full transcript' : 'Highlights only'}
+        </button>
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <span className="mr-1 font-medium text-ink-secondary">Legend:</span>
+        <StatusBadge tone="warning">Grammar</StatusBadge>
+        <StatusBadge tone="accent">Vocabulary</StatusBadge>
+        <StatusBadge tone="neutral">Filler words</StatusBadge>
+      </div>
+
+      <Card padding="none" className="divide-y divide-border overflow-hidden">
+        {visibleSentences.length > 0 ? (
+          visibleSentences.map((sentence) => {
+            const primaryIssue = sentence.issues?.[0];
+            const meta = primaryIssue ? ISSUE_META[primaryIssue] : null;
+            const hasIssues = Boolean(meta);
+
+            return (
+              <div
+                key={sentence.id}
+                className={cn(
+                  'border-l-[3px] px-4 py-3.5 sm:px-5 sm:py-4',
+                  hasIssues ? meta.highlight : 'border-l-transparent bg-surface'
+                )}
+              >
+                <p className="text-sm leading-relaxed text-ink">
+                  {sentence.text}
+                </p>
+
+                {hasIssues && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    {sentence.issues.map((issueKey) => {
+                      const issueMeta = ISSUE_META[issueKey];
+                      if (!issueMeta) return null;
+                      return (
+                        <StatusBadge key={issueKey} tone={issueMeta.tone}>
+                          {issueMeta.label}
+                        </StatusBadge>
+                      );
+                    })}
+                    {sentence.note && (
+                      <span className="text-xs text-ink-secondary">
+                        {sentence.note}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <div className="p-6 text-center text-sm text-ink-muted">
+            No highlighted sentences found in this mock transcript.
+          </div>
+        )}
+      </Card>
+    </section>
+  );
+}

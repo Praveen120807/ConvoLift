@@ -1,0 +1,69 @@
+import { ArrowRight } from 'lucide-react';
+import { Card } from '../Card';
+
+export function VocabularySection({ items = [] }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight text-ink">
+            Vocabulary improvements
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            More precise, natural alternatives for vague or repetitive
+            expressions.
+          </p>
+        </div>
+        <span className="shrink-0 text-xs text-ink-muted tabular-nums">
+          {items.length} {items.length === 1 ? 'item' : 'items'}
+        </span>
+      </div>
+
+      {items.length > 0 ? (
+        <div className="grid gap-3 md:grid-cols-3">
+          {items.map((item) => (
+            <Card
+              key={item.id}
+              padding="md"
+              className="flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-3">
+                <div>
+                  <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+                    Original phrasing
+                  </p>
+                  <p className="mt-1 text-sm text-ink-secondary line-through decoration-border-strong">
+                    “{item.original}”
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2 rounded-lg border border-accent-border bg-accent-soft/50 p-3">
+                  <ArrowRight
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
+                    strokeWidth={2}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium tracking-wide text-accent uppercase">
+                      Try instead
+                    </p>
+                    <p className="mt-0.5 text-sm font-medium text-ink">
+                      {item.suggestion}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <p className="border-t border-border pt-3 text-xs leading-relaxed text-ink-secondary">
+                {item.explanation}
+              </p>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card padding="md" className="text-sm text-ink-secondary">
+          No vocabulary suggestions listed in this mock report.
+        </Card>
+      )}
+    </section>
+  );
+}

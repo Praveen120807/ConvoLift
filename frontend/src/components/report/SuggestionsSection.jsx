@@ -1,0 +1,38 @@
+import { Card } from '../Card';
+
+export function SuggestionsSection({ suggestions = [] }) {
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-base font-semibold tracking-tight text-ink">
+          Suggestions for your next attempt
+        </h2>
+        <p className="mt-0.5 text-xs text-ink-muted">
+          Focus on these three practical adjustments before recording again.
+        </p>
+      </div>
+
+      {suggestions.length > 0 ? (
+        <div className="grid gap-3 md:grid-cols-3">
+          {suggestions.slice(0, 3).map((item, index) => (
+            <Card key={item.id} padding="md" className="space-y-3">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-canvas text-xs font-semibold text-ink tabular-nums">
+                0{index + 1}
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
+                <p className="text-xs leading-relaxed text-ink-secondary">
+                  {item.detail}
+                </p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card padding="md" className="text-sm text-ink-secondary">
+          No next-attempt suggestions available for this mock report.
+        </Card>
+      )}
+    </section>
+  );
+}

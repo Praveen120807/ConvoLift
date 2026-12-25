@@ -1,0 +1,72 @@
+import { ArrowRight } from 'lucide-react';
+import { Card } from '../Card';
+import { StatusBadge } from '../StatusBadge';
+
+export function GrammarSection({ issues = [] }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight text-ink">
+            Grammar & sentence construction
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Compare the original phrasing against a cleaner interview-ready
+            alternative.
+          </p>
+        </div>
+        <span className="shrink-0 text-xs text-ink-muted tabular-nums">
+          {issues.length} {issues.length === 1 ? 'item' : 'items'}
+        </span>
+      </div>
+
+      <div className="space-y-3">
+        {issues.length > 0 ? (
+          issues.map((issue, index) => (
+            <Card key={issue.id} padding="md" className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <StatusBadge tone="warning">Issue {index + 1}</StatusBadge>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-stretch">
+                <div className="rounded-lg border border-border bg-canvas p-3.5">
+                  <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+                    Original
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    {issue.original}
+                  </p>
+                </div>
+
+                <div
+                  className="hidden items-center justify-center text-ink-muted md:flex"
+                  aria-hidden="true"
+                >
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                </div>
+
+                <div className="rounded-lg border border-success/20 bg-success-soft/60 p-3.5">
+                  <p className="text-[11px] font-medium tracking-wide text-success uppercase">
+                    Suggested
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed font-medium text-ink">
+                    {issue.corrected}
+                  </p>
+                </div>
+              </div>
+
+              <p className="border-t border-border pt-3 text-xs leading-relaxed text-ink-secondary">
+                <span className="font-medium text-ink">Why: </span>
+                {issue.explanation}
+              </p>
+            </Card>
+          ))
+        ) : (
+          <Card padding="md" className="text-sm text-ink-secondary">
+            No grammar issues listed in this mock report.
+          </Card>
+        )}
+      </div>
+    </section>
+  );
+}
