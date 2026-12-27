@@ -69,16 +69,33 @@ export function ReportSummary({ report, sessionAudio }) {
         </div>
       )}
 
-      {/* Mock Data Disclosure */}
+      {/* Live Transcript / Mock Data Disclosure */}
       <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5 text-xs text-ink-muted">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
         <p className="leading-relaxed">
-          All transcript highlights, scores, and suggestions below use{' '}
-          <span className="font-medium text-ink-secondary">
-            realistic mock data
-          </span>{' '}
-          for UI preview. Real AI transcription and analysis are not integrated
-          yet.
+          {report.liveTranscription ? (
+            <>
+              The transcript below is a{' '}
+              <span className="font-medium text-ink-secondary">
+                live transcription from Sarvam Saaras v4
+              </span>
+              . Scores, grammar, vocabulary, filler words, and suggestions
+              remain{' '}
+              <span className="font-medium text-ink-secondary">
+                placeholder mock data
+              </span>{' '}
+              for now.
+            </>
+          ) : (
+            <>
+              All transcript highlights, scores, and suggestions below use{' '}
+              <span className="font-medium text-ink-secondary">
+                realistic mock data
+              </span>{' '}
+              for UI preview. Real AI transcription and analysis are not
+              integrated yet.
+            </>
+          )}
         </p>
       </div>
     </Card>

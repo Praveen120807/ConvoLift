@@ -65,11 +65,13 @@ export function ReportPage() {
     );
   }
 
-  const badgeText = isViewingHistory && !isLatestSessionReport
-    ? 'Historical Mock Report'
-    : latestSubmission
-      ? 'Mock Report · Session Active'
-      : 'Sample Mock Report';
+  const badgeText = report.liveTranscription
+    ? 'Live Transcript · Placeholder Analysis'
+    : isViewingHistory && !isLatestSessionReport
+      ? 'Historical Mock Report'
+      : latestSubmission
+        ? 'Mock Report · Session Active'
+        : 'Sample Mock Report';
 
   return (
     <div className="space-y-10">
@@ -88,7 +90,10 @@ export function ReportPage() {
       <ReportSummary report={report} sessionAudio={sessionAudio} />
 
       {/* 2. Transcript */}
-      <TranscriptSection transcript={report.transcript} />
+      <TranscriptSection
+        transcript={report.transcript}
+        liveTranscription={report.liveTranscription}
+      />
 
       {/* 3. Grammar and Sentence Construction */}
       <GrammarSection issues={report.grammarIssues} />

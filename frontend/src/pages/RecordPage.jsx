@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Mic,
@@ -20,6 +20,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { INTERVIEW_PROMPTS, QUESTION_CATEGORIES } from '../data/mockData';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useSession } from '../context/SessionContext';
+import { transcribeAudioRecording } from '../utils/audioApi';
 import { formatDuration } from '../utils/formatters';
 import { cn } from '../utils/cn';
 
@@ -42,7 +43,7 @@ export function RecordPage() {
     INTERVIEW_PROMPTS[0]?.id ?? null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const submitTimerRef = useRef(null);
+  const [transcriptionError, setTranscriptionError] = useState(null);
 
   const filteredPrompts = useMemo(() => {
     if (selectedCategory === 'All') return INTERVIEW_PROMPTS;
@@ -69,14 +70,6 @@ export function RecordPage() {
     Math.round((recorder.durationSeconds / targetDuration) * 100)
   );
 
-  useEffect(() => {
-    return () => {
-      if (submitTimerRef.current) {
-        window.clearTimeout(submitTimerRef.current);
-      }
-    };
-  }, []);
-
   const handleSelectPrompt = (promptId) => {
     if (isActiveRecording || isSubmitting) return;
     if (promptId === selectedPromptId) return;
@@ -84,22 +77,37 @@ export function RecordPage() {
     if (recorder.status === 'stopped') {
       recorder.discardRecording();
     }
+    setTranscriptionError(null);
     setSelectedPromptId(promptId);
   };
 
-  const handleAnalyse = () => {
+  const handleAnalyse = async () => {
     if (!selectedPrompt || !recorder.audioBlob || isSubmitting) return;
 
     setIsSubmitting(true);
-    submitTimerRef.current = window.setTimeout(() => {
+    setTranscriptionError(null);
+
+    try {
+      const transcription = await transcribeAudioRecording({
+        audioBlob: recorder.audioBlob,
+        mimeType: recorder.mimeType,
+      });
+
       saveSubmission({
         prompt: selectedPrompt,
         audioBlob: recorder.audioBlob,
         durationSeconds: recorder.durationSeconds,
         mimeType: recorder.mimeType,
+        transcription,
       });
       navigate('/report');
-    }, 900);
+    } catch (err) {
+      setTranscriptionError(
+        err?.message || 'Could not transcribe your recording. Please retry.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -344,7 +352,10 @@ export function RecordPage() {
                     <Button
                       variant="secondary"
                       size="lg"
-                      onClick={recorder.discardRecording}
+                      onClick={() => {
+                        setTranscriptionError(null);
+                        recorder.discardRecording();
+                      }}
                       disabled={isSubmitting}
                     >
                       <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
@@ -362,11 +373,13 @@ export function RecordPage() {
                             className="h-4 w-4 animate-spin"
                             strokeWidth={1.75}
                           />
-                          Preparing Mock Report…
+                          Transcribing with Sarvam…
                         </>
                       ) : (
                         <>
-                          Analyse My Answer
+                          {transcriptionError
+                            ? 'Retry Transcription'
+                            : 'Analyse My Answer'}
                           <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                         </>
                       )}
@@ -386,16 +399,52 @@ export function RecordPage() {
               )}
             </div>
 
-            {/* Honest Mock Analysis Disclosure */}
+            {/* Transcription Error Banner */}
+            {transcriptionError && (
+              <div
+                role="alert"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-start gap-3">
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                    strokeWidth={2}
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      Transcription failed
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+                      {transcriptionError}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAnalyse}
+                  disabled={isSubmitting}
+                  className="shrink-0 self-start sm:self-center"
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+
+            {/* Honest Live Transcript + Mock Analysis Disclosure */}
             <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5 text-xs text-ink-muted">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
               <p className="leading-relaxed">
-                Your recording stays strictly in your browser session. Clicking{' '}
+                Clicking{' '}
                 <span className="font-medium text-ink-secondary">
                   Analyse My Answer
                 </span>{' '}
-                simulates a report card using mock data — no AI analysis is
-                performed in this phase.
+                sends your recording to the backend for live transcription via{' '}
+                <span className="font-medium text-ink-secondary">
+                  Sarvam Saaras v4
+                </span>
+                . Other report metrics (scores, grammar, vocabulary, fillers)
+                currently remain simulated placeholders.
               </p>
             </div>
           </>

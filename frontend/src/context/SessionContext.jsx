@@ -31,13 +31,19 @@ export function SessionProvider({ children }) {
   }, []);
 
   const saveSubmission = useCallback(
-    ({ prompt, audioBlob, durationSeconds, mimeType }) => {
+    ({ prompt, audioBlob, durationSeconds, mimeType, transcription = null }) => {
       revokeActiveUrl();
 
       const sessionAudioUrl = URL.createObjectURL(audioBlob);
       activeUrlRef.current = sessionAudioUrl;
 
       const simulatedReport = buildSimulatedReport(prompt, durationSeconds);
+      const reportWithTranscription = transcription
+        ? {
+            ...simulatedReport,
+            liveTranscription: transcription,
+          }
+        : simulatedReport;
       const submissionId = `sub-${Date.now()}`;
 
       const newSubmission = {
@@ -47,22 +53,22 @@ export function SessionProvider({ children }) {
         audioUrl: sessionAudioUrl,
         mimeType,
         durationSeconds,
-        submittedAt: simulatedReport.recordedAt,
-        report: simulatedReport,
+        submittedAt: reportWithTranscription.recordedAt,
+        report: reportWithTranscription,
       };
 
       const historyEntry = {
         id: submissionId,
-        title: simulatedReport.sessionTitle,
+        title: reportWithTranscription.sessionTitle,
         category: prompt.category,
         question: prompt.question,
-        date: simulatedReport.recordedAt,
+        date: reportWithTranscription.recordedAt,
         durationSeconds: Math.max(1, durationSeconds),
         status: 'completed',
-        estimatedScore: simulatedReport.overallScore,
-        observed: countObservedIssues(simulatedReport),
+        estimatedScore: reportWithTranscription.overallScore,
+        observed: countObservedIssues(reportWithTranscription),
         isSessionRecording: true,
-        report: simulatedReport,
+        report: reportWithTranscription,
       };
 
       setSelectedHistoryItem(null);

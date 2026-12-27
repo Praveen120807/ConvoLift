@@ -1,8 +1,9 @@
-﻿import {
+import {
   isSupportedAudioMimeType,
   normalizeMimeType,
   sanitizeFilename,
 } from '../utils/audio.util.js';
+import { transcribeWithSarvam } from '../services/sarvam.service.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const uploadAudio = (req, res, next) => {
@@ -51,4 +52,43 @@ export const uploadAudio = (req, res, next) => {
       size: fileSize,
     },
   });
+};
+
+export const transcribeAudio = async (req, res, next) => {
+  const file = req.file;
+
+  try {
+    if (!file) {
+      throw createHttpError(
+        400,
+        'MISSING_AUDIO_FILE',
+        'No audio file provided. Attach a recording in the "audio" field.'
+      );
+    }
+
+    if (!file.buffer || file.size === 0 || file.buffer.length === 0) {
+      throw createHttpError(
+        400,
+        'EMPTY_AUDIO_FILE',
+        'The uploaded audio file is empty.'
+      );
+    }
+
+    const result = await transcribeWithSarvam(file);
+
+    res.status(200).json({
+      success: true,
+      message: 'Audio transcribed successfully',
+      transcript: result.transcript,
+      provider: result.provider,
+      languageCode: result.languageCode,
+      requestId: result.requestId,
+    });
+  } catch (err) {
+    next(err);
+  } finally {
+    if (file) {
+      file.buffer = null;
+    }
+  }
 };

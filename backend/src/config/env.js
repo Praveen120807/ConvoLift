@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 
 const parsePositivePort = (rawPort, fallback) => {
   if (rawPort === undefined || rawPort.trim() === '') {
@@ -27,6 +27,12 @@ export const env = {
   appName: process.env.APP_NAME?.trim() || 'ConvoLift',
   corsAllowedOrigins: parseAllowedOrigins(process.env.CORS_ALLOWED_ORIGINS),
   sarvamApiKey: process.env.SARVAM_API_KEY?.trim() || '',
+  sarvamApiUrl: process.env.SARVAM_API_URL?.trim() || 'https://api.sarvam.ai/speech-to-text',
+  sarvamModel: process.env.SARVAM_MODEL?.trim() || 'saaras:v4',
+  sarvamMode: process.env.SARVAM_MODE?.trim() || 'verbatim',
+  sarvamTimeoutMs: Number(process.env.SARVAM_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_TIMEOUT_MS)
+    : 45000,
 };
 
 /**

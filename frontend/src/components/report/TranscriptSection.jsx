@@ -21,8 +21,48 @@ const ISSUE_META = {
   },
 };
 
-export function TranscriptSection({ transcript = [] }) {
+export function TranscriptSection({ transcript = [], liveTranscription = null }) {
   const [showHighlightsOnly, setShowHighlightsOnly] = useState(false);
+
+  if (liveTranscription) {
+    return (
+      <section className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-ink">
+              Transcript
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Live verbatim transcript returned by{' '}
+              {liveTranscription.provider || 'Sarvam Saaras v4'}.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {liveTranscription.languageCode && (
+              <StatusBadge tone="neutral">
+                {liveTranscription.languageCode}
+              </StatusBadge>
+            )}
+            <StatusBadge tone="success">
+              Live · {liveTranscription.provider || 'Sarvam Saaras v4'}
+            </StatusBadge>
+          </div>
+        </div>
+
+        <Card padding="lg">
+          {liveTranscription.transcript.trim().length > 0 ? (
+            <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink">
+              {liveTranscription.transcript}
+            </p>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              Sarvam returned an empty transcript for this recording.
+            </p>
+          )}
+        </Card>
+      </section>
+    );
+  }
 
   const visibleSentences = showHighlightsOnly
     ? transcript.filter((sentence) => sentence.issues?.length > 0)
