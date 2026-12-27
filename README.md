@@ -3,11 +3,11 @@
 
 ConvoLift is an AI-powered English speaking improvement platform designed to help students, job seekers, and interview candidates improve their communication skills through practical speaking exercises and structured feedback.
 
-Instead of simply teaching vocabulary or grammar, ConvoLift focuses on how users actually communicate. Users record their answers to interview-style questions, review their speaking reports, identify recurring mistakes, and track their improvement over time.
+Instead of simply teaching vocabulary or grammar, ConvoLift focuses on how users actually communicate. Users record their answers to interview-style questions, review their speaking reports, translate explanations into their preferred language, listen to improved sentences, and track their improvement over time.
 
 **Project Track:** Learn a New Skill  
 **Hackathon:** Sarvam AI Year-End Hackathon 2026  
-**Current Status:** Day 2 — Node.js + Express backend built and **Sarvam Saaras v4** (`verbatim` mode) live speech-to-text integrated end-to-end. Additional AI analysis and database persistence pending.
+**Current Status:** Day 3 — All four core **Sarvam AI** integrations (**Saaras v4**, **Sarvam 105B**, **Mayura v1**, **Bulbul v4 Flash**) are implemented, wired end-to-end across React + Express, verified live via API tests, and all mock reports/history have been removed.
 
 ---
 
@@ -28,11 +28,11 @@ Traditional language-learning applications often focus on lessons and vocabulary
 
 ## 2. Our Solution
 
-ConvoLift provides a structured speaking-practice experience.
+ConvoLift provides a structured, end-to-end speaking-practice workflow:
 
-Users select a question, record their response, and receive a detailed report highlighting areas that need improvement.
-
-The long-term objective is to move beyond individual feedback and identify patterns across multiple attempts.
+```text
+Record Answer → Saaras v4 (STT) → Sarvam 105B (Analysis) → Mayura v1 (EN/TE/HI) → Bulbul v4 Flash (TTS)
+```
 
 **Core idea:**
 
@@ -42,43 +42,24 @@ The long-term objective is to move beyond individual feedback and identify patte
 
 ### A. Record — Speaking Practice
 
-- Categorised interview question bank:
-  - Introduction
-  - Technical
-  - Behavioural
-  - HR
-- Browser-based audio recording using the MediaRecorder API.
-- Recording duration timer.
-- Pause and resume support where available.
-- Inline audio playback.
-- Discard and re-record functionality.
-- Microphone permission and browser compatibility handling.
-- Empty-recording and recording-error handling.
-- Live audio submission to `POST /api/audio/transcribe` with loading state, duplicate-submission prevention, readable error banner, and retry support.
+- Categorised interview question bank (`Introduction`, `Technical`, `Behavioural`, `HR`).
+- Browser-based audio recording via MediaRecorder API with timer, pause/resume, playback, discard, and re-record.
+- Live staged submission (`Transcribing your answer…` → `Analysing your answer…`) with duplicate-submit prevention and retry handling.
+- Independent failure recovery: if Saaras fails, analysis does not run and audio is preserved; if Sarvam 105B fails, the live transcript is preserved with an in-place **Retry Analysis** button.
 
-### B. Report — Speaking Feedback
+### B. Report — Live Speaking Feedback
 
-Each submitted recording displays the **live verbatim transcript** returned by **Sarvam Saaras v4** (along with detected `languageCode` when provided), while the remaining analysis sections continue to use placeholder mock data until the next AI phase:
+- **Live verbatim transcript** from **Sarvam Saaras v4** with detected `languageCode`.
+- **Overall score** and **5 category scores** (`grammar`, `vocabulary`, `clarity`, `relevance`, `structure`) from **Sarvam 105B**.
+- **Strengths**, **grammar corrections**, **vocabulary suggestions**, **weak sentences**, **professionally improved answer**, and **3 actionable recommendations**.
+- **Feedback translation** via **Sarvam Mayura v1** (`English`, `Telugu`, `Hindi`) with in-memory caching to avoid duplicate API calls.
+- **On-demand speech playback** via **Sarvam Bulbul v4 Flash** (**Listen / Pause** buttons on the improved answer and grammar corrections).
+- **Session audio playback** preserved for the latest recording.
 
-- Live verbatim transcript from Sarvam Saaras v4 *(live)*, or mock highlighted transcript for sample/historical reports.
-- Session audio playback when available *(live)*.
-- Overall indicative feedback score *(simulated)*.
-- Highlights-only viewing option *(for sample/historical reports)*.
-- Grammar issue comparison cards *(simulated)*.
-- Vocabulary improvement suggestions *(simulated)*.
-- Filler-word frequency analysis *(simulated)*.
-- Actionable suggestions for the next attempt *(simulated)*.
+### C. Progress — Session Tracking
 
-### C. Progress — Improvement Tracking
-
-- Speaking practice overview metrics.
-- Observed trend visualisations.
-- Estimated scores displayed separately from observed trends.
-- Recurring mistake tracking with status indicators (`Appears resolved`, `Needs practice`).
-- Clickable improvement history and historical report navigation.
-- Empty-state handling.
-
-The current progress screen uses a predefined mock history. Dynamic mistake detection across real recordings is planned for the database and analysis phase.
+- Tracks real attempts recorded in the current browser session (starts empty — zero mock data).
+- Displays observed grammar/vocabulary issue counts, score trends, and clickable attempt history.
 
 ## 4. Technology Stack
 
@@ -107,25 +88,24 @@ The current progress screen uses a predefined mock history. Dynamic mistake dete
 
 ### AI Integration
 
-| Sarvam Product | Purpose | Status |
-|---|---|---|
-| **Saaras v4 (`verbatim` mode)** | Live speech-to-text transcription | **Completed** |
-| Sarvam 105B | Speaking analysis and feedback | Planned |
-| Mayura | Multilingual explanations and corrections | Planned |
-| Bulbul v4 | Text-to-speech for corrected sentences | Planned |
-| Voice Agents | Interactive mock interview practice | Planned |
-| Dictate | Comparison of raw and polished speech | Planned |
-| Vision / Document AI | Extracting interview material from documents | Planned |
-| Prism | Additional evaluation capabilities, subject to documented functionality | Planned |
+| Sarvam Product | Model | Purpose | Status |
+|---|---|---|---|
+| **Saaras v4** | `saaras:v4` (`verbatim`) | Live speech-to-text transcription | **Completed & Verified Live** |
+| **Sarvam 105B** | `sarvam-105b` | Structured interview answer analysis | **Completed & Verified Live** |
+| **Mayura v1** | `mayura:v1` (`modern-colloquial`) | English → Telugu / Hindi explanations | **Completed & Verified Live** |
+| **Bulbul v4 Flash** | `bulbul:v4-flash` | On-demand English / Telugu / Hindi TTS | **Completed & Verified Live** |
 
 ## 5. Backend API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/health` | Service health check (`{ "status": "UP", "application": "ConvoLift" }`) |
-| `POST` | `/api/audio/upload` | Validates and receives multipart audio (`audio` field, ≤ 4 MB, memory storage) |
-| `POST` | `/api/audio/transcribe` | Sends audio to **Sarvam Saaras v4** (`verbatim`) and returns the transcript |
-| `POST` | `/api/sessions` | Creates a new practice session (`question`, `category`) — in-memory |
+| `POST` | `/api/audio/upload` | Validates multipart audio (`audio` field, ≤ 4 MB, memory storage) |
+| `POST` | `/api/audio/transcribe` | Transcribes audio via **Sarvam Saaras v4** (`verbatim`) |
+| `POST` | `/api/audio/speak` | Synthesizes speech via **Sarvam Bulbul v4 Flash** (returns binary `audio/wav`) |
+| `POST` | `/api/analysis/analyze` | Analyses `{ question, transcript }` via **Sarvam 105B** |
+| `POST` | `/api/translation/translate-feedback` | Translates feedback `{ text, targetLanguage }` via **Sarvam Mayura v1** |
+| `POST` | `/api/sessions` | Creates a practice session (`question`, `category`) — in-memory |
 | `GET` | `/api/sessions` | Lists available sessions — in-memory |
 | `GET` | `/api/sessions/:sessionId` | Retrieves a session by UUID — in-memory |
 | `GET` | `/api/reports/:sessionId` | Retrieves the report for a session (returns `404` until generated) |
@@ -140,23 +120,29 @@ ConvoLift/
 ├── .gitignore
 ├── backend/
 │   ├── src/
-│   │   ├── config/
-│   │   │   └── env.js
+│   │   ├── config/env.js
 │   │   ├── controllers/
+│   │   │   ├── analysis.controller.js
 │   │   │   ├── audio.controller.js
 │   │   │   ├── health.controller.js
 │   │   │   ├── report.controller.js
-│   │   │   └── session.controller.js
+│   │   │   ├── session.controller.js
+│   │   │   └── translation.controller.js
 │   │   ├── middleware/
 │   │   │   ├── error.middleware.js
 │   │   │   └── upload.middleware.js
 │   │   ├── routes/
+│   │   │   ├── analysis.routes.js
 │   │   │   ├── audio.routes.js
 │   │   │   ├── health.routes.js
 │   │   │   ├── report.routes.js
-│   │   │   └── session.routes.js
+│   │   │   ├── session.routes.js
+│   │   │   └── translation.routes.js
 │   │   ├── services/
 │   │   │   ├── sarvam.service.js
+│   │   │   ├── sarvamAnalysis.service.js
+│   │   │   ├── sarvamTranslate.service.js
+│   │   │   ├── sarvamTts.service.js
 │   │   │   └── session.service.js
 │   │   ├── utils/
 │   │   │   ├── audio.util.js
@@ -172,48 +158,46 @@ ConvoLift/
     ├── src/
     │   ├── components/
     │   │   ├── report/
+    │   │   │   └── ListenButton.jsx
     │   │   └── progress/
-    │   ├── context/
-    │   │   └── SessionContext.jsx
-    │   ├── data/
-    │   │   └── mockData.js
-    │   ├── hooks/
-    │   │   └── useAudioRecorder.js
+    │   ├── config/api.js
+    │   ├── context/SessionContext.jsx
+    │   ├── data/questions.js
+    │   ├── hooks/useAudioRecorder.js
     │   ├── pages/
     │   │   ├── RecordPage.jsx
     │   │   ├── ReportPage.jsx
     │   │   └── ProgressPage.jsx
     │   ├── utils/
-    │   │   └── audioApi.js
+    │   │   ├── audioApi.js
+    │   │   └── progressCalculations.js
     │   ├── App.jsx
     │   ├── main.jsx
     │   └── index.css
+    ├── .env.example
     ├── package.json
     └── vite.config.js
 ```
 
-## 7. Day 2 Progress Report
+## 7. Day 3 Progress Report
 
 ### Completed
 
-- [x] Rebuilt the backend from scratch using **Node.js + Express (ES Modules)**.
-- [x] Implemented `GET /api/health` with centralized error handling, restricted CORS (`maxAge: 3600`), and graceful shutdown (`SIGINT`/`SIGTERM`).
-- [x] Implemented secure `POST /api/audio/upload` with Multer (`memoryStorage`), 4 MB cap, MIME validation, filename sanitization, and zero disk persistence.
-- [x] Implemented session and report API scaffolding (`POST/GET /api/sessions`, `GET /api/sessions/:sessionId`, `GET /api/reports/:sessionId`) using temporary in-memory storage.
-- [x] Completed backend technical audit (fixed malformed JSON error handling, added CORS preflight `maxAge`, verified 0 secrets exposed and 0 `npm audit` vulnerabilities).
-- [x] Implemented live **Sarvam Saaras v4** (`verbatim` mode) integration via `POST /api/audio/transcribe` in `backend/src/services/sarvam.service.js`.
-- [x] Connected the React `RecordPage` → `ReportPage` workflow to display live verbatim transcripts with loading, error, and retry handling.
-- [x] Kept `SARVAM_API_KEY` strictly server-side (`.env` gitignored).
+- [x] Integrated **Sarvam 105B** (`POST /api/analysis/analyze`) with strict JSON schema validation and reasoning-token handling (`max_tokens: 4096`).
+- [x] Integrated **Sarvam Mayura v1** (`POST /api/translation/translate-feedback`) for English → Telugu (`te-IN`) & Hindi (`hi-IN`) explanations with 1,000-character limit validation.
+- [x] Integrated **Sarvam Bulbul v4 Flash** (`POST /api/audio/speak`) returning binary `audio/wav` for English, Telugu, and Hindi with 2,500-character limit validation and valid persona IDs.
+- [x] Added reusable `<ListenButton />` component with loading state, play/pause toggle, duplicate-request guard, inline errors, and `URL.revokeObjectURL` cleanup.
+- [x] Wired the full 4-model pipeline (`Record → Saaras v4 → Sarvam 105B → Mayura v1 → Bulbul v4 Flash`) into `RecordPage`, `SessionContext`, and `ReportPage` with independent error handling and in-memory translation caching.
+- [x] Added centralized frontend API configuration (`frontend/src/config/api.js` and `frontend/.env.example`).
+- [x] Removed `frontend/src/data/mockData.js` and extracted the static question bank into `frontend/src/data/questions.js` — zero mock reports or history remain.
+- [x] Passed live API verification across all 4 Sarvam models and full static/security audit (`0` vulnerabilities, `0` secrets exposed in frontend).
 
 ### Pending
 
-- [ ] Verify end-to-end live transcription with a valid `SARVAM_API_KEY` in `backend/.env` and browser recording test.
-- [ ] PostgreSQL integration for persistent sessions and reports.
-- [ ] Sarvam 105B speaking analysis (grammar, vocabulary, fillers, scores).
-- [ ] Mayura multilingual explanations (Telugu/Hindi).
-- [ ] Bulbul v4 corrected-sentence audio generation.
-- [ ] Dynamic recurring mistake detection across real attempts.
-- [ ] Deployment (Vercel frontend & backend).
+- [ ] Interactive browser click-through verification (physical microphone recording & speaker playback).
+- [ ] PostgreSQL integration for persistent sessions, reports, and cross-session recurring mistakes.
+- [ ] Structured filler-word counting from live transcripts.
+- [ ] Production deployment (Vercel frontend & backend).
 
 ## 8. Running the Project Locally
 
@@ -241,6 +225,7 @@ In a separate terminal:
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
@@ -250,34 +235,19 @@ Frontend runs at `http://localhost:5173`.
 
 | Component | Check | Result |
 |---|---|---|
-| Backend audit suite | 22 endpoint & edge-case checks (health, CORS, 404, upload validation, sessions, reports) | **22 / 22 passed** |
-| Sarvam endpoint checks | Missing/invalid audio, missing API key (`500`), live invalid key (`401`), network failure (`503`) | **8 / 8 passed** |
-| Frontend (`frontend/`) | `npm run build` | **Passed** (`2.62s`, 0 errors) |
-| Dependencies (`backend/`) | `npm audit` | **0 vulnerabilities** |
+| Static & security audit | 24 backend JS syntax checks, frontend secret scan, `.gitignore`, `npm audit` | **PASS** (`0` secrets, `0` vulnerabilities) |
+| Saaras v4 (`saaras:v4`) | Live WAV transcription + empty/missing/unsupported/401/503 checks | **PASS** (exact verbatim match, `en-IN`) |
+| Sarvam 105B (`sarvam-105b`) | Live structured JSON analysis + validation/401/503/malformed checks | **PASS** (`overallScore`, 5 categories, 3 recommendations) |
+| Mayura v1 (`mayura:v1`) | Live EN → Telugu & EN → Hindi + limit/lang/empty/401/503 checks | **PASS** |
+| Bulbul v4 Flash (`bulbul:v4-flash`) | Live EN/TE/HI binary WAV (`RIFF`/`WAVE`, 22,050 Hz) + validation/401 | **PASS** |
+| Frontend (`frontend/`) | `npm run build` (post mock-data removal) | **PASS** (`2.72s`, 0 errors, `334.98 kB` JS bundle) |
 
 ## 10. Current Limitations
 
-1. **In-memory session storage:** Sessions and reports reset on every server restart until PostgreSQL is integrated.
-2. **Placeholder analysis sections:** Grammar issues, vocabulary suggestions, filler counts, scores, and tips on `/report` still use mock data while transcripts are powered by Sarvam Saaras v4.
-3. **Upload & duration limits:** Multer enforces a **4 MB** cap (aligned with Vercel's 4.5 MB body limit), and Sarvam REST STT supports recordings up to **30 seconds**.
-4. **Live valid-key check pending:** A real `SARVAM_API_KEY` must be placed in `backend/.env` locally to test valid audio transcription.
-
-## 11. Development Roadmap
-
-**Phase 1 — Frontend Foundation** *(Completed)*  
-Application layout, recording interface, report interface, and progress dashboard.
-
-**Phase 2 — Backend Foundation & Saaras v4** *(Completed)*  
-Node.js + Express REST APIs, secure audio uploads, session/report scaffolding, and live Sarvam Saaras v4 integration.
-
-**Phase 3 — Database & Core AI Analysis** *(Next)*  
-PostgreSQL persistence and Sarvam 105B speaking analysis.
-
-**Phase 4 — Enhanced AI Feedback**  
-Mayura multilingual explanations (Telugu/Hindi) and Bulbul v4 speech generation.
-
-**Phase 5 — Deployment & Finalisation**  
-Vercel deployment, end-to-end verification, documentation, and hackathon submission.
+1. **In-memory storage:** Sessions, reports, and translation caches reset on page reload or server restart until PostgreSQL is integrated.
+2. **Filler words:** Not yet extracted as structured counts from live Sarvam 105B output.
+3. **Upload & duration limits:** Multer enforces a **4 MB** upload cap (aligned with Vercel's 4.5 MB body limit), and Sarvam REST STT supports recordings up to **30 seconds**.
+4. **Browser mic/speaker check:** Physical microphone capture and speaker playback require a manual test in your browser at `http://localhost:5173/record`.
 
 ---
 
