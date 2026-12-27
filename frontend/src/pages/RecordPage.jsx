@@ -17,10 +17,13 @@ import { PageHeader } from '../components/PageHeader';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { StatusBadge } from '../components/StatusBadge';
-import { INTERVIEW_PROMPTS, QUESTION_CATEGORIES } from '../data/mockData';
+import { INTERVIEW_PROMPTS, QUESTION_CATEGORIES } from '../data/questions';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useSession } from '../context/SessionContext';
-import { transcribeAudioRecording } from '../utils/audioApi';
+import {
+  analyzeInterviewAnswer,
+  transcribeAudioRecording,
+} from '../utils/audioApi';
 import { formatDuration } from '../utils/formatters';
 import { cn } from '../utils/cn';
 
@@ -43,6 +46,7 @@ export function RecordPage() {
     INTERVIEW_PROMPTS[0]?.id ?? null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStage, setSubmitStage] = useState('');
   const [transcriptionError, setTranscriptionError] = useState(null);
 
   const filteredPrompts = useMemo(() => {
@@ -86,28 +90,53 @@ export function RecordPage() {
 
     setIsSubmitting(true);
     setTranscriptionError(null);
+    setSubmitStage('Transcribing your answer…');
 
+    let transcription;
     try {
-      const transcription = await transcribeAudioRecording({
+      transcription = await transcribeAudioRecording({
         audioBlob: recorder.audioBlob,
         mimeType: recorder.mimeType,
       });
-
-      saveSubmission({
-        prompt: selectedPrompt,
-        audioBlob: recorder.audioBlob,
-        durationSeconds: recorder.durationSeconds,
-        mimeType: recorder.mimeType,
-        transcription,
-      });
-      navigate('/report');
     } catch (err) {
       setTranscriptionError(
         err?.message || 'Could not transcribe your recording. Please retry.'
       );
-    } finally {
       setIsSubmitting(false);
+      setSubmitStage('');
+      return;
     }
+
+    // Preserve transcript even if Sarvam 105B analysis fails
+    let analysis = null;
+    let analysisError = null;
+    if (transcription.transcript && transcription.transcript.trim().length > 0) {
+      setSubmitStage('Analysing your answer…');
+      try {
+        analysis = await analyzeInterviewAnswer({
+          question: selectedPrompt.question,
+          transcript: transcription.transcript,
+        });
+      } catch (err) {
+        analysisError =
+          err?.message || 'Could not analyse your answer with Sarvam 105B.';
+      }
+    } else {
+      analysisError = 'No spoken words were detected in the transcript to analyse.';
+    }
+
+    saveSubmission({
+      prompt: selectedPrompt,
+      audioBlob: recorder.audioBlob,
+      durationSeconds: recorder.durationSeconds,
+      mimeType: recorder.mimeType,
+      transcription,
+      analysis,
+      analysisError,
+    });
+    setIsSubmitting(false);
+    setSubmitStage('');
+    navigate('/report');
   };
 
   return (
@@ -373,7 +402,7 @@ export function RecordPage() {
                             className="h-4 w-4 animate-spin"
                             strokeWidth={1.75}
                           />
-                          Transcribing with Sarvam…
+                          {submitStage || 'Transcribing your answer…'}
                         </>
                       ) : (
                         <>

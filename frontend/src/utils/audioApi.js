@@ -1,6 +1,4 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
-).replace(/\/+$/, '');
+import { API_BASE_URL, API_ENDPOINTS } from '../config/api';
 
 const MIME_TO_EXTENSION = {
   'audio/webm': 'webm',
@@ -37,7 +35,7 @@ export async function transcribeAudioRecording({ audioBlob, mimeType }) {
 
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/audio/transcribe`, {
+    response = await fetch(API_ENDPOINTS.transcribeAudio, {
       method: 'POST',
       body: formData,
     });
@@ -73,4 +71,147 @@ export async function transcribeAudioRecording({ audioBlob, mimeType }) {
     languageCode: payload.languageCode || null,
     requestId: payload.requestId || null,
   };
+}
+
+export async function synthesizeSpeechAudio({ text, language = 'en-IN' }) {
+  if (!text || typeof text !== 'string' || text.trim().length === 0) {
+    throw new Error('No text available to convert to speech.');
+  }
+
+  let response;
+  try {
+    response = await fetch(API_ENDPOINTS.speakAudio, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'audio/wav, application/json',
+      },
+      body: JSON.stringify({ text: text.trim(), language }),
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the backend server at ${API_BASE_URL}. Make sure it is running and try again.`
+    );
+  }
+
+  if (!response.ok) {
+    let errorMessage = `Speech generation failed (HTTP ${response.status}).`;
+    try {
+      const payload = await response.json();
+      if (payload?.message) {
+        errorMessage = payload.message;
+      }
+    } catch {
+      // Fallback to status message
+    }
+    throw new Error(errorMessage);
+  }
+
+  const audioBlob = await response.blob();
+  if (!audioBlob || audioBlob.size === 0) {
+    throw new Error('Received empty audio from the server.');
+  }
+
+  return audioBlob;
+}
+
+export async function analyzeInterviewAnswer({ question, transcript }) {
+  if (!question || !question.trim()) {
+    throw new Error('An interview question is required for analysis.');
+  }
+  if (!transcript || !transcript.trim()) {
+    throw new Error('A non-empty transcript is required for analysis.');
+  }
+
+  let response;
+  try {
+    response = await fetch(API_ENDPOINTS.analyzeAnswer, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        question: question.trim(),
+        transcript: transcript.trim(),
+      }),
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the analysis service at ${API_BASE_URL}.`
+    );
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.message ||
+        `Analysis failed (HTTP ${response.status}). Please retry.`
+    );
+  }
+
+  if (!payload || !payload.analysis || typeof payload.analysis !== 'object') {
+    throw new Error('The backend returned an unexpected analysis response.');
+  }
+
+  return {
+    analysis: payload.analysis,
+    provider: payload.provider || 'Sarvam 105B',
+    model: payload.model || 'sarvam-105b',
+  };
+}
+
+export async function translateFeedbackText({ text, targetLanguage }) {
+  if (!text || !text.trim()) {
+    return '';
+  }
+
+  if (targetLanguage === 'en-IN') {
+    return text;
+  }
+
+  let response;
+  try {
+    response = await fetch(API_ENDPOINTS.translateFeedback, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        text: text.trim(),
+        targetLanguage,
+      }),
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the translation service at ${API_BASE_URL}.`
+    );
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.message ||
+        `Translation failed (HTTP ${response.status}).`
+    );
+  }
+
+  if (!payload || typeof payload.translatedText !== 'string') {
+    throw new Error('The backend returned an unexpected translation response.');
+  }
+
+  return payload.translatedText;
 }

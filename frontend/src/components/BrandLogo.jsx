@@ -1,5 +1,5 @@
 import logoUrl from '../assets/logo.svg';
-import { APP_INFO } from '../data/mockData';
+import { APP_INFO } from '../data/questions';
 import { cn } from '../utils/cn';
 
 export function BrandLogo({ showTagline = false, compact = false, className }) {

@@ -1,8 +1,9 @@
 import { ArrowRight } from 'lucide-react';
 import { Card } from '../Card';
 import { StatusBadge } from '../StatusBadge';
+import { ListenButton } from './ListenButton';
 
-export function GrammarSection({ issues = [] }) {
+export function GrammarSection({ issues = [], translations = {}, targetLanguage = 'en-IN', isLive = false }) {
   return (
     <section className="space-y-4">
       <div className="flex items-end justify-between gap-4">
@@ -46,24 +47,36 @@ export function GrammarSection({ issues = [] }) {
                 </div>
 
                 <div className="rounded-lg border border-success/20 bg-success-soft/60 p-3.5">
-                  <p className="text-[11px] font-medium tracking-wide text-success uppercase">
-                    Suggested
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-medium tracking-wide text-success uppercase">
+                      Suggested
+                    </p>
+                    <ListenButton text={issue.corrected} language="en-IN" />
+                  </div>
                   <p className="mt-1.5 text-sm leading-relaxed font-medium text-ink">
                     {issue.corrected}
                   </p>
                 </div>
               </div>
 
-              <p className="border-t border-border pt-3 text-xs leading-relaxed text-ink-secondary">
-                <span className="font-medium text-ink">Why: </span>
-                {issue.explanation}
-              </p>
+              <div className="border-t border-border pt-3 space-y-1.5 text-xs leading-relaxed text-ink-secondary">
+                <p>
+                  <span className="font-medium text-ink">Why: </span>
+                  {issue.explanation}
+                </p>
+                {targetLanguage !== 'en-IN' && translations[issue.explanation] && (
+                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-ink">
+                    {translations[issue.explanation]}
+                  </p>
+                )}
+              </div>
             </Card>
           ))
         ) : (
           <Card padding="md" className="text-sm text-ink-secondary">
-            No grammar issues listed in this mock report.
+            {isLive
+              ? 'No grammar corrections flagged for this answer.'
+              : 'No grammar issues listed in this mock report.'}
           </Card>
         )}
       </div>

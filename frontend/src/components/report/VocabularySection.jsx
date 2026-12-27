@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Card } from '../Card';
 
-export function VocabularySection({ items = [] }) {
+export function VocabularySection({ items = [], translations = {}, targetLanguage = 'en-IN', isLive = false }) {
   return (
     <section className="space-y-4">
       <div className="flex items-end justify-between gap-4">
@@ -53,15 +53,22 @@ export function VocabularySection({ items = [] }) {
                 </div>
               </div>
 
-              <p className="border-t border-border pt-3 text-xs leading-relaxed text-ink-secondary">
-                {item.explanation}
-              </p>
+              <div className="border-t border-border pt-3 space-y-1.5 text-xs leading-relaxed text-ink-secondary">
+                <p>{item.explanation}</p>
+                {targetLanguage !== 'en-IN' && translations[item.explanation] && (
+                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-ink">
+                    {translations[item.explanation]}
+                  </p>
+                )}
+              </div>
             </Card>
           ))}
         </div>
       ) : (
         <Card padding="md" className="text-sm text-ink-secondary">
-          No vocabulary suggestions listed in this mock report.
+          {isLive
+            ? 'No vocabulary suggestions flagged for this answer.'
+            : 'No vocabulary suggestions listed in this mock report.'}
         </Card>
       )}
     </section>

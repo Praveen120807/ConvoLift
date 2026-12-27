@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { Mic, FileText, TrendingUp } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { APP_INFO } from '../data/mockData';
+import { APP_INFO } from '../data/questions';
 import { cn } from '../utils/cn';
 
 const NAV_ITEMS = [

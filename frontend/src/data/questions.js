@@ -1,0 +1,108 @@
+export const APP_INFO = {
+  name: 'ConvoLift',
+  tagline: 'Your Personal Speaking Report Card',
+  user: {
+    name: 'Guest Speaker',
+    initials: 'GS',
+    goal: 'Product & Software Interviews',
+  },
+};
+
+export const QUESTION_CATEGORIES = [
+  'All',
+  'Introduction',
+  'Technical',
+  'Behavioural',
+  'HR',
+];
+
+export const INTERVIEW_PROMPTS = [
+  {
+    id: 'intro-1',
+    category: 'Introduction',
+    durationSeconds: 90,
+    question: 'Tell me about yourself and what led you to apply for this role.',
+    focus: 'Conciseness & pacing',
+    tip: 'Keep it structured around your background, key strengths, and why this opportunity fits.',
+  },
+  {
+    id: 'intro-2',
+    category: 'Introduction',
+    durationSeconds: 60,
+    question: 'Summarize a recent project or achievement you are most proud of.',
+    focus: 'Clarity & impact',
+    tip: 'Highlight your specific contribution and the measurable result.',
+  },
+  {
+    id: 'tech-1',
+    category: 'Technical',
+    durationSeconds: 150,
+    question: 'Explain a challenging technical problem you solved recently to a non-technical audience.',
+    focus: 'Simplification & vocabulary',
+    tip: 'Avoid heavy jargon and focus on the problem, approach, and outcome.',
+  },
+  {
+    id: 'tech-2',
+    category: 'Technical',
+    durationSeconds: 120,
+    question: 'How do you approach debugging an issue when the root cause is unclear?',
+    focus: 'Logical structure',
+    tip: 'Walk through your steps clearly in order rather than jumping between ideas.',
+  },
+  {
+    id: 'tech-3',
+    category: 'Technical',
+    durationSeconds: 120,
+    question: 'Describe a trade-off you had to make between speed and code quality.',
+    focus: 'Decision rationale',
+    tip: 'State the constraints, the options you weighed, and how you followed up.',
+  },
+  {
+    id: 'beh-1',
+    category: 'Behavioural',
+    durationSeconds: 120,
+    question: 'Tell me about a time you resolved a disagreement within a team.',
+    focus: 'Structure & tone',
+    tip: 'Use the STAR framework: Situation, Task, Action, and Result.',
+  },
+  {
+    id: 'beh-2',
+    category: 'Behavioural',
+    durationSeconds: 150,
+    question: 'Describe a project that did not go as planned and what you learned.',
+    focus: 'Reflection & ownership',
+    tip: 'Acknowledge what went wrong objectively and emphasize the lesson applied later.',
+  },
+  {
+    id: 'beh-3',
+    category: 'Behavioural',
+    durationSeconds: 120,
+    question: 'Share an example of when you had to learn something new under a tight deadline.',
+    focus: 'Adaptability & flow',
+    tip: 'Explain how you prioritized learning and kept progress moving.',
+  },
+  {
+    id: 'hr-1',
+    category: 'HR',
+    durationSeconds: 90,
+    question: 'Why are you interested in working with our organization?',
+    focus: 'Confidence & authenticity',
+    tip: 'Connect the company mission or product to your personal career goals.',
+  },
+  {
+    id: 'hr-2',
+    category: 'HR',
+    durationSeconds: 90,
+    question: 'Where do you see your career progressing over the next two to three years?',
+    focus: 'Clarity & ambition',
+    tip: 'Balance realistic growth with enthusiasm to deepen your skills.',
+  },
+  {
+    id: 'hr-3',
+    category: 'HR',
+    durationSeconds: 90,
+    question: 'What kind of team environment helps you do your best work?',
+    focus: 'Self-awareness & pacing',
+    tip: 'Mention concrete collaboration habits that help you thrive.',
+  },
+];

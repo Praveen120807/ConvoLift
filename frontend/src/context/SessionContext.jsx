@@ -7,18 +7,61 @@ import {
   useRef,
   useState,
 } from 'react';
-import { PROGRESS_HISTORY, buildSimulatedReport } from '../data/mockData';
 import { countObservedIssues } from '../utils/progressCalculations';
 
 const SessionContext = createContext(null);
 
+function buildLiveReport({
+  prompt,
+  durationSeconds,
+  transcription,
+  analysis,
+  analysisError,
+}) {
+  const ai = analysis?.analysis ?? null;
+  return {
+    sessionTitle: `${prompt.category} Practice Answer`,
+    question: prompt.question,
+    category: prompt.category,
+    recordedAt: new Date().toISOString(),
+    durationSeconds: Math.max(1, durationSeconds || 0),
+    overallScore: ai?.overallScore ?? null,
+    scoreLabel: ai ? 'Indicative Score · Sarvam 105B' : 'Score Pending',
+    summary:
+      ai?.strengths?.[0] ||
+      'Live transcript captured. Run Sarvam 105B analysis to view detailed feedback.',
+    transcript: [],
+    grammarIssues: (ai?.grammarCorrections ?? []).map((item, idx) => ({
+      id: `grammar-${idx}`,
+      original: item.original,
+      corrected: item.corrected,
+      explanation: item.explanation,
+    })),
+    vocabularyImprovements: (ai?.vocabularySuggestions ?? []).map((item, idx) => ({
+      id: `vocab-${idx}`,
+      original: item.original,
+      suggestion: item.suggestion,
+      explanation: item.reason,
+    })),
+    fillerWords: [],
+    suggestions: (ai?.recommendations ?? []).map((detail, idx) => ({
+      id: `rec-${idx}`,
+      title: `Recommendation ${idx + 1}`,
+      detail,
+    })),
+    liveTranscription: transcription,
+    liveAnalysis: analysis,
+    analysisError,
+  };
+}
+
 /**
- * Holds session-scoped recording audio, simulated reports, the currently
- * selected report, and the unified Progress history (mock baseline + any
- * recordings submitted during this browser session).
+ * Holds real session-scoped recording audio, live Sarvam reports,
+ * the currently selected report, and the session Progress history.
+ * No mock data is seeded.
  */
 export function SessionProvider({ children }) {
-  const [sessionHistory, setSessionHistory] = useState(PROGRESS_HISTORY);
+  const [sessionHistory, setSessionHistory] = useState([]);
   const [latestSubmission, setLatestSubmission] = useState(null);
   const [selectedHistoryItem, setSelectedHistoryItem] = useState(null);
   const activeUrlRef = useRef(null);
@@ -31,19 +74,27 @@ export function SessionProvider({ children }) {
   }, []);
 
   const saveSubmission = useCallback(
-    ({ prompt, audioBlob, durationSeconds, mimeType, transcription = null }) => {
+    ({
+      prompt,
+      audioBlob,
+      durationSeconds,
+      mimeType,
+      transcription = null,
+      analysis = null,
+      analysisError = null,
+    }) => {
       revokeActiveUrl();
 
       const sessionAudioUrl = URL.createObjectURL(audioBlob);
       activeUrlRef.current = sessionAudioUrl;
 
-      const simulatedReport = buildSimulatedReport(prompt, durationSeconds);
-      const reportWithTranscription = transcription
-        ? {
-            ...simulatedReport,
-            liveTranscription: transcription,
-          }
-        : simulatedReport;
+      const report = buildLiveReport({
+        prompt,
+        durationSeconds,
+        transcription,
+        analysis,
+        analysisError,
+      });
       const submissionId = `sub-${Date.now()}`;
 
       const newSubmission = {
@@ -53,22 +104,22 @@ export function SessionProvider({ children }) {
         audioUrl: sessionAudioUrl,
         mimeType,
         durationSeconds,
-        submittedAt: reportWithTranscription.recordedAt,
-        report: reportWithTranscription,
+        submittedAt: report.recordedAt,
+        report,
       };
 
       const historyEntry = {
         id: submissionId,
-        title: reportWithTranscription.sessionTitle,
+        title: report.sessionTitle,
         category: prompt.category,
         question: prompt.question,
-        date: reportWithTranscription.recordedAt,
-        durationSeconds: Math.max(1, durationSeconds),
-        status: 'completed',
-        estimatedScore: reportWithTranscription.overallScore,
-        observed: countObservedIssues(reportWithTranscription),
+        date: report.recordedAt,
+        durationSeconds: report.durationSeconds,
+        status: analysis ? 'completed' : 'pending_analysis',
+        estimatedScore: analysis?.analysis?.overallScore ?? 0,
+        observed: countObservedIssues(report),
         isSessionRecording: true,
-        report: reportWithTranscription,
+        report,
       };
 
       setSelectedHistoryItem(null);
@@ -77,6 +128,68 @@ export function SessionProvider({ children }) {
     },
     [revokeActiveUrl]
   );
+
+  const updateLatestAnalysis = useCallback((analysis, analysisError = null) => {
+    setLatestSubmission((prev) => {
+      if (!prev) return prev;
+      const ai = analysis?.analysis ?? null;
+      const updatedReport = {
+        ...prev.report,
+        overallScore: ai?.overallScore ?? prev.report.overallScore,
+        scoreLabel: ai ? 'Indicative Score · Sarvam 105B' : prev.report.scoreLabel,
+        summary: ai?.strengths?.[0] || prev.report.summary,
+        grammarIssues: ai
+          ? (ai.grammarCorrections ?? []).map((item, idx) => ({
+              id: `grammar-${idx}`,
+              original: item.original,
+              corrected: item.corrected,
+              explanation: item.explanation,
+            }))
+          : prev.report.grammarIssues,
+        vocabularyImprovements: ai
+          ? (ai.vocabularySuggestions ?? []).map((item, idx) => ({
+              id: `vocab-${idx}`,
+              original: item.original,
+              suggestion: item.suggestion,
+              explanation: item.reason,
+            }))
+          : prev.report.vocabularyImprovements,
+        suggestions: ai
+          ? (ai.recommendations ?? []).map((detail, idx) => ({
+              id: `rec-${idx}`,
+              title: `Recommendation ${idx + 1}`,
+              detail,
+            }))
+          : prev.report.suggestions,
+        liveAnalysis: analysis ?? prev.report.liveAnalysis,
+        analysisError,
+      };
+      return { ...prev, report: updatedReport };
+    });
+
+    setSessionHistory((prev) => {
+      if (prev.length === 0) return prev;
+      const next = [...prev];
+      const lastIdx = next.length - 1;
+      const target = next[lastIdx];
+      if (!target?.isSessionRecording) return prev;
+      const ai = analysis?.analysis ?? null;
+      const updatedReport = {
+        ...target.report,
+        overallScore: ai?.overallScore ?? target.report.overallScore,
+        liveAnalysis: analysis ?? target.report.liveAnalysis,
+        analysisError,
+      };
+      next[lastIdx] = {
+        ...target,
+        status: ai ? 'completed' : target.status,
+        estimatedScore: ai?.overallScore ?? target.estimatedScore,
+        observed: countObservedIssues(updatedReport),
+        report: updatedReport,
+      };
+      return next;
+    });
+  }, []);
 
   const openHistoryReport = useCallback((historyItem) => {
     if (!historyItem?.report) return;
@@ -105,6 +218,7 @@ export function SessionProvider({ children }) {
       latestSubmission,
       selectedHistoryItem,
       saveSubmission,
+      updateLatestAnalysis,
       openHistoryReport,
       clearSelectedHistoryReport,
       clearSubmission,
@@ -117,6 +231,7 @@ export function SessionProvider({ children }) {
       saveSubmission,
       selectedHistoryItem,
       sessionHistory,
+      updateLatestAnalysis,
     ]
   );
 
