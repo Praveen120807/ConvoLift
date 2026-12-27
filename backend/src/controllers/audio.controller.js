@@ -1,0 +1,54 @@
+﻿import {
+  isSupportedAudioMimeType,
+  normalizeMimeType,
+  sanitizeFilename,
+} from '../utils/audio.util.js';
+import { createHttpError } from '../utils/validation.util.js';
+
+export const uploadAudio = (req, res, next) => {
+  const file = req.file;
+
+  if (!file) {
+    next(
+      createHttpError(
+        400,
+        'MISSING_AUDIO_FILE',
+        'No audio file provided. Attach a recording in the "audio" field.'
+      )
+    );
+    return;
+  }
+
+  if (!file.buffer || file.size === 0 || file.buffer.length === 0) {
+    next(createHttpError(400, 'EMPTY_AUDIO_FILE', 'The uploaded audio file is empty.'));
+    return;
+  }
+
+  const mimeType = normalizeMimeType(file.mimetype);
+  if (!isSupportedAudioMimeType(mimeType)) {
+    next(
+      createHttpError(
+        415,
+        'UNSUPPORTED_AUDIO_FORMAT',
+        `Unsupported audio format (${mimeType || 'unknown'}).`
+      )
+    );
+    return;
+  }
+
+  const safeName = sanitizeFilename(file.originalname, mimeType);
+  const fileSize = file.size;
+
+  // Release buffer reference explicitly after reading metadata
+  file.buffer = null;
+
+  res.status(200).json({
+    success: true,
+    message: 'Audio received successfully',
+    file: {
+      originalName: safeName,
+      mimeType,
+      size: fileSize,
+    },
+  });
+};

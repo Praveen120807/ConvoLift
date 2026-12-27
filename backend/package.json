@@ -1,0 +1,21 @@
+{
+  "name": "convolift-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js + Express backend for ConvoLift",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "multer": "^2.0.0"
+  }
+}
