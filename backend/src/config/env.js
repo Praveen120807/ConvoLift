@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 
 const parsePositivePort = (rawPort, fallback) => {
   if (rawPort === undefined || rawPort.trim() === '') {
@@ -33,12 +33,16 @@ export const env = {
   sarvamTimeoutMs: Number(process.env.SARVAM_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_TIMEOUT_MS)
     : 45000,
+  sarvamChatApiUrl:
+    process.env.SARVAM_CHAT_API_URL?.trim() ||
+    'https://api.sarvam.ai/v2/chat/completions',
+  sarvamAnalysisModel:
+    process.env.SARVAM_ANALYSIS_MODEL?.trim() || 'sarvam-105b',
+  sarvamAnalysisTimeoutMs: Number(process.env.SARVAM_ANALYSIS_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_ANALYSIS_TIMEOUT_MS)
+    : 60000,
 };
 
-/**
- * Validates required environment variables on startup.
- * Add keys to `requiredKeys` as integrations are introduced.
- */
 export const validateEnv = () => {
   const requiredKeys = [];
   const missing = requiredKeys.filter((key) => !process.env[key]?.trim());
