@@ -41,6 +41,16 @@ export const env = {
   sarvamAnalysisTimeoutMs: Number(process.env.SARVAM_ANALYSIS_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_ANALYSIS_TIMEOUT_MS)
     : 60000,
+  sarvamTranslateApiUrl:
+    process.env.SARVAM_TRANSLATE_API_URL?.trim() ||
+    'https://api.sarvam.ai/translate',
+  sarvamTranslateModel:
+    process.env.SARVAM_TRANSLATE_MODEL?.trim() || 'mayura:v1',
+  sarvamTranslateMode:
+    process.env.SARVAM_TRANSLATE_MODE?.trim() || 'modern-colloquial',
+  sarvamTranslateTimeoutMs: Number(process.env.SARVAM_TRANSLATE_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_TRANSLATE_TIMEOUT_MS)
+    : 30000,
 };
 
 export const validateEnv = () => {

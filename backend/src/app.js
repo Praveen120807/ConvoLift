@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import cors from 'cors';
 import { env } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
@@ -6,6 +6,7 @@ import audioRoutes from './routes/audio.routes.js';
 import sessionRoutes from './routes/session.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import analysisRoutes from './routes/analysis.routes.js';
+import translationRoutes from './routes/translation.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 
 const app = express();
@@ -37,6 +38,7 @@ app.use('/api/audio', audioRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/analysis', analysisRoutes);
+app.use('/api/translation', translationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
