@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 
 const parsePositivePort = (rawPort, fallback) => {
   if (rawPort === undefined || rawPort.trim() === '') {
@@ -51,8 +51,20 @@ export const env = {
   sarvamTranslateTimeoutMs: Number(process.env.SARVAM_TRANSLATE_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_TRANSLATE_TIMEOUT_MS)
     : 30000,
+  sarvamTtsApiUrl:
+    process.env.SARVAM_TTS_API_URL?.trim() ||
+    'https://api.sarvam.ai/text-to-speech',
+  sarvamTtsModel:
+    process.env.SARVAM_TTS_MODEL?.trim() || 'bulbul:v4-flash',
+  sarvamTtsTimeoutMs: Number(process.env.SARVAM_TTS_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_TTS_TIMEOUT_MS)
+    : 45000,
 };
 
+/**
+ * Validates required environment variables on startup.
+ * Add keys to `requiredKeys` as integrations are introduced.
+ */
 export const validateEnv = () => {
   const requiredKeys = [];
   const missing = requiredKeys.filter((key) => !process.env[key]?.trim());

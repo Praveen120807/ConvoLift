@@ -4,6 +4,10 @@ import {
   sanitizeFilename,
 } from '../utils/audio.util.js';
 import { transcribeWithSarvam } from '../services/sarvam.service.js';
+import {
+  synthesizeSpeechWithBulbul,
+  validateSpeakInput,
+} from '../services/sarvamTts.service.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const uploadAudio = (req, res, next) => {
@@ -90,5 +94,19 @@ export const transcribeAudio = async (req, res, next) => {
     if (file) {
       file.buffer = null;
     }
+  }
+};
+
+export const speakText = async (req, res, next) => {
+  try {
+    const validated = validateSpeakInput(req.body);
+    const result = await synthesizeSpeechWithBulbul(validated);
+
+    res.setHeader('Content-Type', result.contentType);
+    res.setHeader('Content-Length', result.audioBuffer.length);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(result.audioBuffer);
+  } catch (err) {
+    next(err);
   }
 };
