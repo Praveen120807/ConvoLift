@@ -161,8 +161,12 @@ export const createAiRateLimitMiddleware = ({
         return;
       }
 
-      // 2. Per-IP per-day check (30 req / day)
-      const dayResult = await limiters.perDay.limit(clientIp);
+      // 2 & 3. Run per-IP daily and global daily checks in parallel to save 1 Redis round-trip
+      const [dayResult, globalResult] = await Promise.all([
+        limiters.perDay.limit(clientIp),
+        limiters.globalDaily.limit('global'),
+      ]);
+
       if (!dayResult.success) {
         sendRateLimitExceeded(res, {
           errorCode: 'RATE_LIMIT_PER_DAY',
@@ -172,8 +176,6 @@ export const createAiRateLimitMiddleware = ({
         return;
       }
 
-      // 3. Global per-day check (100 req / day across all users)
-      const globalResult = await limiters.globalDaily.limit('global');
       if (!globalResult.success) {
         sendRateLimitExceeded(res, {
           errorCode: 'RATE_LIMIT_GLOBAL_DAY',
