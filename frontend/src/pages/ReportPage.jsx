@@ -32,6 +32,16 @@ const FEEDBACK_LANGUAGES = [
   { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
 ];
 
+const RELEVANCE_META = {
+  RELEVANT: { label: 'Relevant', tone: 'success' },
+  PARTIALLY_RELEVANT: { label: 'Partially Relevant', tone: 'accent' },
+  IRRELEVANT: { label: 'Irrelevant Answer', tone: 'warning' },
+  INSUFFICIENT_INFORMATION: {
+    label: 'Insufficient Information',
+    tone: 'warning',
+  },
+};
+
 export function ReportPage() {
   const { latestSubmission, selectedHistoryItem, updateLatestAnalysis } =
     useSession();
@@ -44,7 +54,8 @@ export function ReportPage() {
   const translatingRef = useRef(false);
 
   const isViewingHistory = Boolean(selectedHistoryItem);
-  const report = selectedHistoryItem?.report ?? latestSubmission?.report ?? null;
+  const report =
+    selectedHistoryItem?.report ?? latestSubmission?.report ?? null;
 
   const isLatestSessionReport =
     Boolean(latestSubmission) &&
@@ -52,48 +63,61 @@ export function ReportPage() {
   const sessionAudio = isLatestSessionReport ? latestSubmission : null;
 
   const liveAnalysis = report?.liveAnalysis?.analysis ?? null;
+  const relevance = liveAnalysis?.relevance ?? null;
+  const relevanceStatus = relevance?.status ?? null;
+  const isNonScorable =
+    relevanceStatus === 'IRRELEVANT' ||
+    relevanceStatus === 'INSUFFICIENT_INFORMATION';
+  const isScorable = Boolean(liveAnalysis) && !isNonScorable;
+  const relevanceMeta = relevanceStatus
+    ? RELEVANCE_META[relevanceStatus]
+    : null;
 
   const mappedGrammarIssues = useMemo(() => {
-    if (!liveAnalysis) return report?.grammarIssues ?? [];
-    return (liveAnalysis.grammarCorrections ?? []).map((item, idx) => ({
+    if (!isScorable) return [];
+    return (liveAnalysis?.grammarCorrections ?? []).map((item, idx) => ({
       id: `live-grammar-${idx}`,
       original: item.original,
       corrected: item.corrected,
       explanation: item.explanation,
     }));
-  }, [liveAnalysis, report?.grammarIssues]);
+  }, [isScorable, liveAnalysis?.grammarCorrections]);
 
   const mappedVocabularyItems = useMemo(() => {
-    if (!liveAnalysis) return report?.vocabularyImprovements ?? [];
-    return (liveAnalysis.vocabularySuggestions ?? []).map((item, idx) => ({
+    if (!isScorable) return [];
+    return (liveAnalysis?.vocabularySuggestions ?? []).map((item, idx) => ({
       id: `live-vocab-${idx}`,
       original: item.original,
       suggestion: item.suggestion,
       explanation: item.reason,
     }));
-  }, [liveAnalysis, report?.vocabularyImprovements]);
+  }, [isScorable, liveAnalysis?.vocabularySuggestions]);
 
   const mappedSuggestions = useMemo(() => {
-    if (!liveAnalysis) return report?.suggestions ?? [];
+    if (!liveAnalysis) return [];
     return (liveAnalysis.recommendations ?? []).map((detail, idx) => ({
       id: `live-rec-${idx}`,
       title: `Recommendation ${idx + 1}`,
       detail,
     }));
-  }, [liveAnalysis, report?.suggestions]);
+  }, [liveAnalysis]);
 
   const summaryReport = useMemo(() => {
     if (!report) return null;
     if (!liveAnalysis) return report;
     return {
       ...report,
-      overallScore: liveAnalysis.overallScore,
-      scoreLabel: 'Indicative Score · Sarvam 105B',
-      summary:
-        liveAnalysis.strengths?.[0] ||
-        'Live interview feedback generated from your Saaras v4 transcript.',
+      overallScore: isNonScorable ? null : liveAnalysis.overallScore,
+      scoreLabel: isNonScorable
+        ? 'Not Scored'
+        : 'Indicative Score · Sarvam 105B',
+      summary: isNonScorable
+        ? liveAnalysis.message || relevance?.reason
+        : liveAnalysis.strengths?.[0] ||
+          relevance?.reason ||
+          'Live interview feedback generated from your Saaras v4 transcript.',
     };
-  }, [liveAnalysis, report]);
+  }, [isNonScorable, liveAnalysis, relevance?.reason, report]);
 
   const activeTranslations = useMemo(() => {
     if (targetLanguage === 'en-IN') return {};
@@ -110,6 +134,8 @@ export function ReportPage() {
     const uniqueTexts = Array.from(
       new Set(
         [
+          relevance?.reason,
+          liveAnalysis.message,
           ...mappedGrammarIssues.map((i) => i.explanation),
           ...mappedVocabularyItems.map((i) => i.explanation),
           ...mappedSuggestions.map((i) => i.detail),
@@ -165,6 +191,7 @@ export function ReportPage() {
     setIsRetryingAnalysis(true);
     try {
       const result = await analyzeInterviewAnswer({
+        category: report.category,
         question: report.question,
         transcript: report.liveTranscription.transcript,
       });
@@ -198,7 +225,7 @@ export function ReportPage() {
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
               Record an interview answer to generate a live transcript (Saaras
-              v4) and feedback report (Sarvam 105B).
+              v4) and context-aware feedback report (Sarvam 105B).
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link to="/record">
@@ -219,15 +246,13 @@ export function ReportPage() {
     );
   }
 
-  const badgeText = liveAnalysis
-    ? 'Live AI Report · Sarvam'
-    : report.liveTranscription
-      ? 'Live Transcript · Analysis Pending'
-      : isViewingHistory && !isLatestSessionReport
-        ? 'Historical Mock Report'
-        : latestSubmission
-          ? 'Mock Report · Session Active'
-          : 'Sample Mock Report';
+  const badgeText = isNonScorable
+    ? relevanceMeta.label
+    : liveAnalysis
+      ? 'Live AI Report · Sarvam'
+      : report.liveTranscription
+        ? 'Live Transcript · Analysis Pending'
+        : 'Report';
 
   return (
     <div className="space-y-10">
@@ -235,14 +260,20 @@ export function ReportPage() {
         eyebrow="Speaking Report Card"
         title="Report"
         description={
-          liveAnalysis
-            ? 'Live transcript (Saaras v4) and interview analysis (Sarvam 105B), with optional Mayura translation and Bulbul speech playback.'
-            : isViewingHistory
-              ? `Viewing past report: ${report.sessionTitle}.`
-              : 'Structured mock feedback showing how a completed interview answer is reviewed.'
+          isNonScorable
+            ? 'Your response could not be reliably scored against the selected interview question.'
+            : liveAnalysis
+              ? 'Context-aware evaluation (Sarvam 105B) from your live Saaras v4 transcript, with Mayura translation and Bulbul speech playback.'
+              : isViewingHistory
+                ? `Viewing past report: ${report.sessionTitle}.`
+                : 'Your recorded answer and analysis status.'
         }
         action={
-          <StatusBadge tone={liveAnalysis ? 'success' : 'accent'}>
+          <StatusBadge
+            tone={
+              isNonScorable ? 'warning' : liveAnalysis ? 'success' : 'accent'
+            }
+          >
             {badgeText}
           </StatusBadge>
         }
@@ -298,11 +329,14 @@ export function ReportPage() {
         </div>
       )}
 
-      {/* Live Analysis Extras: Category Scores, Strengths, Improved Answer, Language Selector */}
-      {liveAnalysis && (
+      {/* Context & Relevance Card (all live evaluations) */}
+      {liveAnalysis && relevance && (
         <section className="space-y-4">
           {/* Explanation Language Bar (Mayura v1) */}
-          <Card padding="md" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Card
+            padding="md"
+            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
             <div className="flex items-center gap-2 text-xs text-ink-secondary">
               <Languages className="h-4 w-4 text-accent" strokeWidth={1.75} />
               <span className="font-medium text-ink">Explanation language:</span>
@@ -343,102 +377,212 @@ export function ReportPage() {
             </div>
           )}
 
-          {/* Category Scores */}
-          <Card padding="md" className="space-y-3">
-            <h2 className="text-sm font-semibold text-ink">Category scores</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {Object.entries(liveAnalysis.categoryScores || {}).map(
-                ([key, value]) => (
-                  <div
-                    key={key}
-                    className="rounded-lg border border-border bg-canvas px-3 py-2.5 text-center"
-                  >
-                    <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                      {key}
-                    </p>
-                    <p className="mt-1 text-xl font-semibold text-ink tabular-nums">
-                      {value}
-                    </p>
-                  </div>
-                )
-              )}
+          {/* Relevance Classification Card */}
+          <Card
+            padding="md"
+            className={cn(
+              'space-y-4',
+              isNonScorable && 'border-warning/30 bg-warning-soft/35'
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={relevanceMeta?.tone || 'neutral'}>
+                  {relevanceMeta?.label || relevance.status}
+                </StatusBadge>
+                <span className="text-xs text-ink-muted">
+                  Category: {report.category}
+                </span>
+              </div>
+              <span className="text-xs font-medium text-ink-secondary tabular-nums">
+                Relevance score: {relevance.score}/100
+              </span>
             </div>
+
+            <div className="space-y-1.5">
+              <p className="text-sm leading-relaxed text-ink">
+                {relevance.reason}
+              </p>
+              {targetLanguage !== 'en-IN' &&
+                activeTranslations[relevance.reason] && (
+                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-xs leading-relaxed text-ink">
+                    {activeTranslations[relevance.reason]}
+                  </p>
+                )}
+            </div>
+
+            {/* Non-scorable guidance message + Listen + Try Again */}
+            {isNonScorable && liveAnalysis.message && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <p className="text-xs leading-relaxed text-ink-secondary">
+                      {liveAnalysis.message}
+                    </p>
+                    {targetLanguage !== 'en-IN' &&
+                      activeTranslations[liveAnalysis.message] && (
+                        <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-xs leading-relaxed text-ink">
+                          {activeTranslations[liveAnalysis.message]}
+                        </p>
+                      )}
+                  </div>
+                  <ListenButton
+                    text={liveAnalysis.message}
+                    language="en-IN"
+                  />
+                </div>
+                <div>
+                  <Link to="/record">
+                    <Button variant="primary" size="sm">
+                      <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Try Again
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Addressed vs Missing lists (shown for PARTIALLY_RELEVANT or when non-empty) */}
+            {(relevanceStatus === 'PARTIALLY_RELEVANT' ||
+              (isNonScorable && relevance.missing?.length > 0)) && (
+              <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
+                {relevance.addressed?.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium tracking-wide text-success uppercase">
+                      What you addressed
+                    </p>
+                    <ul className="space-y-1 text-xs text-ink-secondary">
+                      {relevance.addressed.map((item, idx) => (
+                        <li key={idx}>• {item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {relevance.missing?.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium tracking-wide text-warning uppercase">
+                      What was missing
+                    </p>
+                    <ul className="space-y-1 text-xs text-ink-secondary">
+                      {relevance.missing.map((item, idx) => (
+                        <li key={idx}>• {item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
           </Card>
 
-          {/* Strengths */}
-          {liveAnalysis.strengths?.length > 0 && (
-            <Card padding="md" className="space-y-2.5">
-              <h2 className="text-sm font-semibold text-ink">Strengths</h2>
-              <ul className="space-y-2">
-                {liveAnalysis.strengths.map((item, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-start gap-2 text-xs leading-relaxed text-ink-secondary"
-                  >
-                    <CheckCircle2
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
-                      strokeWidth={2}
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          {/* Improved Answer + Bulbul v4 Flash Listen Button */}
-          {liveAnalysis.improvedAnswer && (
-            <Card padding="md" className="space-y-3 border-success/20 bg-success-soft/30">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-ink">
-                    Professionally improved answer
-                  </h2>
-                  <p className="text-xs text-ink-muted">
-                    Suggested phrasing based on your own answer.
-                  </p>
+          {/* Scorable-only evaluation cards */}
+          {isScorable && (
+            <>
+              <Card padding="md" className="space-y-3">
+                <h2 className="text-sm font-semibold text-ink">
+                  Category scores
+                </h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                  {Object.entries(liveAnalysis.categoryScores || {}).map(
+                    ([key, value]) => (
+                      <div
+                        key={key}
+                        className="rounded-lg border border-border bg-canvas px-3 py-2.5 text-center"
+                      >
+                        <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+                          {key}
+                        </p>
+                        <p className="mt-1 text-xl font-semibold text-ink tabular-nums">
+                          {value}
+                        </p>
+                      </div>
+                    )
+                  )}
                 </div>
-                <ListenButton
-                  text={liveAnalysis.improvedAnswer}
-                  language="en-IN"
-                />
-              </div>
-              <p className="text-sm leading-relaxed text-ink">
-                {liveAnalysis.improvedAnswer}
-              </p>
-            </Card>
+              </Card>
+
+              {liveAnalysis.strengths?.length > 0 && (
+                <Card padding="md" className="space-y-2.5">
+                  <h2 className="text-sm font-semibold text-ink">Strengths</h2>
+                  <ul className="space-y-2">
+                    {liveAnalysis.strengths.map((item, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 text-xs leading-relaxed text-ink-secondary"
+                      >
+                        <CheckCircle2
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
+                          strokeWidth={2}
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+
+              {liveAnalysis.improvedAnswer && (
+                <Card
+                  padding="md"
+                  className="space-y-3 border-success/20 bg-success-soft/30"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-semibold text-ink">
+                        Professionally improved answer
+                      </h2>
+                      <p className="text-xs text-ink-muted">
+                        Suggested phrasing based on your own answer.
+                      </p>
+                    </div>
+                    <ListenButton
+                      text={liveAnalysis.improvedAnswer}
+                      language="en-IN"
+                    />
+                  </div>
+                  <p className="text-sm leading-relaxed text-ink">
+                    {liveAnalysis.improvedAnswer}
+                  </p>
+                </Card>
+              )}
+            </>
           )}
         </section>
       )}
 
-      {/* 3. Grammar and Sentence Construction */}
-      <GrammarSection
-        issues={mappedGrammarIssues}
-        translations={activeTranslations}
-        targetLanguage={targetLanguage}
-        isLive={Boolean(liveAnalysis)}
-      />
+      {/* Grammar & Vocabulary only for scorable responses */}
+      {isScorable && (
+        <>
+          <GrammarSection
+            issues={mappedGrammarIssues}
+            translations={activeTranslations}
+            targetLanguage={targetLanguage}
+            isLive
+          />
+          <VocabularySection
+            items={mappedVocabularyItems}
+            translations={activeTranslations}
+            targetLanguage={targetLanguage}
+            isLive
+          />
+        </>
+      )}
 
-      {/* 4. Vocabulary Improvements */}
-      <VocabularySection
-        items={mappedVocabularyItems}
-        translations={activeTranslations}
-        targetLanguage={targetLanguage}
-        isLive={Boolean(liveAnalysis)}
-      />
+      {/* Filler words kept only if ever populated */}
+      {!liveAnalysis && report.fillerWords?.length > 0 && (
+        <FillerWordsSection fillers={report.fillerWords} />
+      )}
 
-      {/* 5. Filler Words (placeholder only for mock/historical reports) */}
-      {!liveAnalysis && <FillerWordsSection fillers={report.fillerWords} />}
+      {/* Recommendations / Guidance shown for both scorable and non-scorable live evaluations */}
+      {liveAnalysis && mappedSuggestions.length > 0 && (
+        <SuggestionsSection
+          suggestions={mappedSuggestions}
+          translations={activeTranslations}
+          targetLanguage={targetLanguage}
+          isLive
+        />
+      )}
 
-      {/* 6. Improvement Suggestions */}
-      <SuggestionsSection
-        suggestions={mappedSuggestions}
-        translations={activeTranslations}
-        targetLanguage={targetLanguage}
-        isLive={Boolean(liveAnalysis)}
-      />
-
-      {/* 7. Bottom Navigation Actions */}
+      {/* Bottom Navigation Actions */}
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
         <Link to="/record">
           <Button variant="secondary" size="lg" className="w-full sm:w-auto">

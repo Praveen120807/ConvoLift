@@ -4,27 +4,82 @@ import { createHttpError } from '../utils/validation.util.js';
 const MAX_QUESTION_LENGTH = 500;
 const MAX_TRANSCRIPT_LENGTH = 8000;
 
-const SYSTEM_PROMPT = `You are an expert English communication and interview coach evaluating a candidate's spoken answer transcript.
+export const ALLOWED_CATEGORIES = ['Introduction', 'Technical', 'Behavioural', 'HR'];
+const CATEGORY_LOOKUP = new Map(
+  ALLOWED_CATEGORIES.map((category) => [category.toLowerCase(), category])
+);
 
-Rules:
-1. Evaluate ONLY based on linguistic evidence present in the transcript.
-2. NEVER claim to measure actual vocal confidence, tone of voice, pronunciation, accent, or body language from text alone.
-3. Evaluate across: grammar correctness, sentence construction, vocabulary quality, clarity of communication, relevance to the question, professional communication, answer structure, and linguistic confidence indicators (hedging, filler phrasing, clarity).
-4. Respond with ONLY a valid JSON object matching this exact schema (no markdown fences, no commentary outside JSON):
+export const RELEVANCE_STATUSES = [
+  'RELEVANT',
+  'PARTIALLY_RELEVANT',
+  'IRRELEVANT',
+  'INSUFFICIENT_INFORMATION',
+];
+
+const NON_SCORABLE_STATUSES = new Set([
+  'IRRELEVANT',
+  'INSUFFICIENT_INFORMATION',
+]);
+
+const CATEGORY_CRITERIA = {
+  Introduction:
+    'Evaluate personal introduction, educational background, skills and interests, projects or experience, and relevance/organization.',
+  Technical:
+    'Evaluate technical correctness, understanding of concepts, explanation quality, appropriate examples, and logical reasoning. Do NOT penalize a technically correct answer simply because it uses different terminology.',
+  Behavioural:
+    'Evaluate situation description, task or responsibility, actions taken, results achieved, and clarity/relevance. Use STAR where helpful, but do NOT require a rigid template.',
+  HR:
+    'Evaluate professionalism, motivation, self-awareness, communication quality, and relevance to the question.',
+};
+
+const SYSTEM_PROMPT = `You are an expert English communication and interview coach performing a TWO-STAGE Context-Aware Interview Evaluation.
+Keep internal reasoning very brief and output the JSON object immediately.
+
+CRITICAL FAIRNESS RULES:
+- Evaluate ONLY based on linguistic evidence present in the transcript.
+- NEVER claim to measure actual vocal confidence, tone of voice, pronunciation, accent, or body language from text alone.
+- Do NOT mark an answer as IRRELEVANT simply because it is short, uses simple English, contains grammatical errors, or does not follow a predefined template.
+
+STAGE 1 — CONTEXT & RELEVANCE CLASSIFICATION:
+Classify the candidate's transcript relative to the interview category and question as exactly one of:
+- "RELEVANT": Directly addresses the question.
+- "PARTIALLY_RELEVANT": Addresses some aspects of the question but misses important parts.
+- "IRRELEVANT": Discusses an unrelated topic or does not meaningfully address the question.
+- "INSUFFICIENT_INFORMATION": Too short, empty, unintelligible, or lacks enough information for reliable evaluation.
+
+STAGE 2 — COMMUNICATION EVALUATION:
+- If status is "RELEVANT" or "PARTIALLY_RELEVANT":
+  Provide realistic 0-100 indicative scores (overallScore and categoryScores), strengths, grammarCorrections, vocabularySuggestions, weakSentences, improvedAnswer, and 3 actionable recommendations.
+  For "PARTIALLY_RELEVANT", populate both "relevance.addressed" and "relevance.missing" clearly.
+- If status is "IRRELEVANT" or "INSUFFICIENT_INFORMATION":
+  Set "overallScore" to null, "categoryScores" to null, "strengths" to [], "grammarCorrections" to [], "vocabularySuggestions" to [], "weakSentences" to [], and "improvedAnswer" to "".
+  Explain clearly in "message" why the response cannot be scored meaningfully, list what is missing in "relevance.missing", and give 2-3 helpful "recommendations" encouraging the candidate to try again.
+
+OUTPUT FORMAT:
+Respond with ONLY a valid JSON object matching this exact schema (no markdown fences, no commentary outside JSON):
 
 {
-  "overallScore": <integer 0-100>,
-  "categoryScores": {
+  "relevance": {
+    "status": "RELEVANT | PARTIALLY_RELEVANT | IRRELEVANT | INSUFFICIENT_INFORMATION",
+    "score": <integer 0-100>,
+    "reason": "<concise explanation of relevance classification>",
+    "addressed": ["<aspect addressed in the transcript>"],
+    "missing": ["<important aspect missing from the transcript>"]
+  },
+  "overallScore": <integer 0-100 or null>,
+  "categoryScores": <null OR {
     "grammar": <integer 0-100>,
     "vocabulary": <integer 0-100>,
     "clarity": <integer 0-100>,
     "relevance": <integer 0-100>,
-    "structure": <integer 0-100>
-  },
+    "structure": <integer 0-100>,
+    "completeness": <integer 0-100>
+  }>,
+  "message": <string explanation when IRRELEVANT/INSUFFICIENT_INFORMATION, else null>,
   "strengths": ["<specific strength grounded in the transcript>"],
   "grammarCorrections": [
     {
-      "original": "<exact or close phrase from transcript>",
+      "original": "<phrase from transcript>",
       "corrected": "<grammatically corrected version>",
       "explanation": "<concise explanation>"
     }
@@ -36,12 +91,10 @@ Rules:
       "reason": "<why it improves the answer>"
     }
   ],
-  "weakSentences": ["<sentence or clause from the transcript that could be tighter or clearer>"],
-  "improvedAnswer": "<a concise, professionally improved version of the candidate's own answer>",
+  "weakSentences": ["<sentence or clause that could be clearer>"],
+  "improvedAnswer": "<concise professionally improved version, or empty string if non-scorable>",
   "recommendations": ["<actionable recommendation 1>", "<actionable recommendation 2>", "<actionable recommendation 3>"]
-}
-
-Keep scores realistic and indicative. Provide exactly 3 specific, actionable recommendations.`;
+}`;
 
 const extractSafeErrorMessage = (rawBody) => {
   if (!rawBody || typeof rawBody !== 'string') return null;
@@ -143,7 +196,21 @@ export const validateAnalyzeInput = (payload) => {
     );
   }
 
-  return { question, transcript };
+  let category = 'Introduction';
+  if (payload.category !== undefined && payload.category !== null && String(payload.category).trim() !== '') {
+    const rawCategory = String(payload.category).trim();
+    const canonical = CATEGORY_LOOKUP.get(rawCategory.toLowerCase());
+    if (!canonical) {
+      throw createHttpError(
+        400,
+        'INVALID_CATEGORY',
+        `Invalid category "${rawCategory}". Allowed values: ${ALLOWED_CATEGORIES.join(', ')}.`
+      );
+    }
+    category = canonical;
+  }
+
+  return { category, question, transcript };
 };
 
 const isValidScore = (value) =>
@@ -198,6 +265,63 @@ export const validateAnalysisSchema = (rawContent) => {
     );
   }
 
+  // Validate relevance block
+  const rel = parsed.relevance;
+  if (
+    !rel ||
+    typeof rel !== 'object' ||
+    !RELEVANCE_STATUSES.includes(rel.status) ||
+    !isValidScore(rel.score) ||
+    typeof rel.reason !== 'string'
+  ) {
+    throw createHttpError(
+      502,
+      'INVALID_ANALYSIS_RESPONSE',
+      'Sarvam 105B response is missing a valid relevance object (status, score 0-100, reason).'
+    );
+  }
+
+  const normalizedRelevance = {
+    status: rel.status,
+    score: clampRoundedScore(rel.score),
+    reason: rel.reason,
+    addressed: isStringArray(rel.addressed) ? rel.addressed : [],
+    missing: isStringArray(rel.missing) ? rel.missing : [],
+  };
+
+  if (!isStringArray(parsed.recommendations)) {
+    throw createHttpError(
+      502,
+      'INVALID_ANALYSIS_RESPONSE',
+      'Sarvam 105B response has invalid recommendations.'
+    );
+  }
+
+  // Hard guardrail: NEVER emit misleading performance scores for IRRELEVANT or INSUFFICIENT_INFORMATION
+  if (NON_SCORABLE_STATUSES.has(normalizedRelevance.status)) {
+    const defaultMessage =
+      normalizedRelevance.status === 'IRRELEVANT'
+        ? 'Your answer discusses an unrelated topic. Try answering the selected interview question.'
+        : 'There is not enough information in your response to evaluate it reliably. Please try giving a fuller answer.';
+
+    return {
+      relevance: normalizedRelevance,
+      overallScore: null,
+      categoryScores: null,
+      message:
+        typeof parsed.message === 'string' && parsed.message.trim().length > 0
+          ? parsed.message.trim()
+          : defaultMessage,
+      strengths: [],
+      grammarCorrections: [],
+      vocabularySuggestions: [],
+      weakSentences: [],
+      improvedAnswer: '',
+      recommendations: parsed.recommendations,
+    };
+  }
+
+  // Scorable responses: RELEVANT or PARTIALLY_RELEVANT
   if (!isValidScore(parsed.overallScore)) {
     throw createHttpError(
       502,
@@ -215,6 +339,10 @@ export const validateAnalysisSchema = (rawContent) => {
       'Sarvam 105B response is missing valid categoryScores (0-100).'
     );
   }
+
+  const completeness = isValidScore(cs.completeness)
+    ? clampRoundedScore(cs.completeness)
+    : clampRoundedScore(cs.structure);
 
   if (!isStringArray(parsed.strengths)) {
     throw createHttpError(
@@ -276,15 +404,8 @@ export const validateAnalysisSchema = (rawContent) => {
     );
   }
 
-  if (!isStringArray(parsed.recommendations)) {
-    throw createHttpError(
-      502,
-      'INVALID_ANALYSIS_RESPONSE',
-      'Sarvam 105B response has invalid recommendations.'
-    );
-  }
-
   return {
+    relevance: normalizedRelevance,
     overallScore: clampRoundedScore(parsed.overallScore),
     categoryScores: {
       grammar: clampRoundedScore(cs.grammar),
@@ -292,7 +413,9 @@ export const validateAnalysisSchema = (rawContent) => {
       clarity: clampRoundedScore(cs.clarity),
       relevance: clampRoundedScore(cs.relevance),
       structure: clampRoundedScore(cs.structure),
+      completeness,
     },
+    message: null,
     strengths: parsed.strengths,
     grammarCorrections: parsed.grammarCorrections.map((item) => ({
       original: item.original,
@@ -311,7 +434,7 @@ export const validateAnalysisSchema = (rawContent) => {
 };
 
 export const analyzeTranscriptWithSarvam = async (
-  { question, transcript },
+  { category = 'Introduction', question, transcript },
   fetchImpl = fetch
 ) => {
   const apiKey = env.sarvamApiKey;
@@ -322,6 +445,8 @@ export const analyzeTranscriptWithSarvam = async (
       'SARVAM_API_KEY is not configured on the backend. Add it to backend/.env and restart the server.'
     );
   }
+
+  const criteria = CATEGORY_CRITERIA[category] || CATEGORY_CRITERIA.Introduction;
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), env.sarvamAnalysisTimeoutMs);
@@ -341,11 +466,11 @@ export const analyzeTranscriptWithSarvam = async (
           { role: 'system', content: SYSTEM_PROMPT },
           {
             role: 'user',
-            content: `Interview Question:\n${question}\n\nCandidate Transcript:\n${transcript}`,
+            content: `Interview Category: ${category}\nCategory Evaluation Criteria: ${criteria}\n\nInterview Question:\n${question}\n\nCandidate Transcript:\n${transcript}`,
           },
         ],
         temperature: 0.2,
-        max_tokens: 4096,
+        max_tokens: 8192,
         stream: false,
       }),
       signal: controller.signal,
@@ -387,9 +512,10 @@ export const analyzeTranscriptWithSarvam = async (
   const choice = envelope?.choices?.[0];
   const messageContent = choice?.message?.content;
   if (typeof messageContent !== 'string' || messageContent.trim().length === 0) {
-    const reason = choice?.finish_reason === 'length'
-      ? 'Sarvam 105B ran out of tokens before returning the analysis JSON.'
-      : 'Sarvam 105B response did not include choices[0].message.content.';
+    const reason =
+      choice?.finish_reason === 'length'
+        ? 'Sarvam 105B ran out of tokens before returning the analysis JSON.'
+        : 'Sarvam 105B response did not include choices[0].message.content.';
     throw createHttpError(502, 'INVALID_ANALYSIS_RESPONSE', reason);
   }
 

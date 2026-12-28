@@ -115,7 +115,11 @@ export async function synthesizeSpeechAudio({ text, language = 'en-IN' }) {
   return audioBlob;
 }
 
-export async function analyzeInterviewAnswer({ question, transcript }) {
+export async function analyzeInterviewAnswer({
+  category,
+  question,
+  transcript,
+}) {
   if (!question || !question.trim()) {
     throw new Error('An interview question is required for analysis.');
   }
@@ -132,6 +136,7 @@ export async function analyzeInterviewAnswer({ question, transcript }) {
         Accept: 'application/json',
       },
       body: JSON.stringify({
+        ...(category ? { category: category.trim() } : {}),
         question: question.trim(),
         transcript: transcript.trim(),
       }),

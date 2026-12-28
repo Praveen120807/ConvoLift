@@ -114,6 +114,7 @@ export function RecordPage() {
       setSubmitStage('Analysing your answer…');
       try {
         analysis = await analyzeInterviewAnswer({
+          category: selectedPrompt.category,
           question: selectedPrompt.question,
           transcript: transcription.transcript,
         });

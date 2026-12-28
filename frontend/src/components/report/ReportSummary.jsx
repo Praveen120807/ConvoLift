@@ -37,15 +37,28 @@ export function ReportSummary({ report, sessionAudio }) {
           <span className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
             {report.scoreLabel || 'Indicative Feedback Score'}
           </span>
-          <div className="flex items-baseline gap-1 tabular-nums">
-            <span className="text-4xl font-semibold tracking-tight text-ink">
-              {report.overallScore}
-            </span>
-            <span className="text-sm text-ink-muted">/100</span>
-          </div>
-          <span className="max-w-[190px] text-[11px] leading-snug text-ink-muted">
-            Informal practice indicator only — not a certified language test.
-          </span>
+          {typeof report.overallScore === 'number' ? (
+            <>
+              <div className="flex items-baseline gap-1 tabular-nums">
+                <span className="text-4xl font-semibold tracking-tight text-ink">
+                  {report.overallScore}
+                </span>
+                <span className="text-sm text-ink-muted">/100</span>
+              </div>
+              <span className="max-w-[190px] text-[11px] leading-snug text-ink-muted">
+                Informal practice indicator only — not a certified language test.
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-lg font-semibold text-ink-secondary">
+                Not scored
+              </span>
+              <span className="max-w-[190px] text-[11px] leading-snug text-ink-muted">
+                Scores are hidden when the answer cannot be reliably evaluated.
+              </span>
+            </>
+          )}
         </div>
       </div>
 

@@ -19,16 +19,25 @@ function buildLiveReport({
   analysisError,
 }) {
   const ai = analysis?.analysis ?? null;
+  const relevanceStatus = ai?.relevance?.status ?? null;
+  const isNonScorable =
+    relevanceStatus === 'IRRELEVANT' ||
+    relevanceStatus === 'INSUFFICIENT_INFORMATION';
   return {
     sessionTitle: `${prompt.category} Practice Answer`,
     question: prompt.question,
     category: prompt.category,
     recordedAt: new Date().toISOString(),
     durationSeconds: Math.max(1, durationSeconds || 0),
-    overallScore: ai?.overallScore ?? null,
-    scoreLabel: ai ? 'Indicative Score · Sarvam 105B' : 'Score Pending',
+    overallScore: isNonScorable ? null : (ai?.overallScore ?? null),
+    scoreLabel: isNonScorable
+      ? 'Not Scored'
+      : ai
+        ? 'Indicative Score · Sarvam 105B'
+        : 'Score Pending',
     summary:
-      ai?.strengths?.[0] ||
+      (isNonScorable ? ai?.message : ai?.strengths?.[0]) ||
+      ai?.relevance?.reason ||
       'Live transcript captured. Run Sarvam 105B analysis to view detailed feedback.',
     transcript: [],
     grammarIssues: (ai?.grammarCorrections ?? []).map((item, idx) => ({
@@ -115,8 +124,13 @@ export function SessionProvider({ children }) {
         question: prompt.question,
         date: report.recordedAt,
         durationSeconds: report.durationSeconds,
-        status: analysis ? 'completed' : 'pending_analysis',
-        estimatedScore: analysis?.analysis?.overallScore ?? 0,
+        status: analysis
+          ? analysis.analysis?.relevance?.status === 'IRRELEVANT' ||
+            analysis.analysis?.relevance?.status === 'INSUFFICIENT_INFORMATION'
+            ? 'needs_retry'
+            : 'completed'
+          : 'pending_analysis',
+        estimatedScore: analysis?.analysis?.overallScore ?? null,
         observed: countObservedIssues(report),
         isSessionRecording: true,
         report,
