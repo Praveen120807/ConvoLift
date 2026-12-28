@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', env.trustProxy);
 
 const allowedOrigins = new Set(env.corsAllowedOrigins);
 

@@ -59,6 +59,17 @@ export const env = {
   sarvamTtsTimeoutMs: Number(process.env.SARVAM_TTS_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_TTS_TIMEOUT_MS)
     : 45000,
+  upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
+  upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
+  trustProxy: process.env.TRUST_PROXY?.trim()
+    ? (process.env.TRUST_PROXY.trim() === 'true'
+        ? true
+        : process.env.TRUST_PROXY.trim() === 'false'
+          ? false
+          : Number.isInteger(Number(process.env.TRUST_PROXY.trim()))
+            ? Number(process.env.TRUST_PROXY.trim())
+            : 1)
+    : 1,
 };
 
 /**
