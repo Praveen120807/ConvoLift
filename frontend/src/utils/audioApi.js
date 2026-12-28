@@ -220,3 +220,82 @@ export async function translateFeedbackText({ text, targetLanguage }) {
 
   return payload.translatedText;
 }
+
+const BATCH_SEPARATOR = '\n|||\n';
+const SAFE_BATCH_LIMIT = 950; // Stay safely under Mayura's 1,000-char limit
+
+/**
+ * Batches multiple English feedback strings into minimal Mayura API calls
+ * (respecting the 1,000-character limit) to drastically reduce latency
+ * and avoid triggering the per-minute rate limit.
+ */
+export async function translateFeedbackBatch({ texts, targetLanguage }) {
+  const unique = Array.from(
+    new Set(
+      (texts || [])
+        .map((t) => (typeof t === 'string' ? t.trim() : ''))
+        .filter(Boolean)
+    )
+  );
+
+  if (unique.length === 0) return {};
+  if (targetLanguage === 'en-IN') {
+    return Object.fromEntries(unique.map((t) => [t, t]));
+  }
+
+  // Group into chunks <= SAFE_BATCH_LIMIT chars
+  const chunks = [];
+  let current = [];
+  let currentLen = 0;
+
+  for (const text of unique) {
+    const addition = current.length === 0 ? text.length : BATCH_SEPARATOR.length + text.length;
+    if (current.length > 0 && currentLen + addition > SAFE_BATCH_LIMIT) {
+      chunks.push(current);
+      current = [text];
+      currentLen = text.length;
+    } else {
+      current.push(text);
+      currentLen += addition;
+    }
+  }
+  if (current.length > 0) chunks.push(current);
+
+  const result = {};
+
+  for (const chunk of chunks) {
+    if (chunk.length === 1) {
+      result[chunk[0]] = await translateFeedbackText({
+        text: chunk[0],
+        targetLanguage,
+      });
+      continue;
+    }
+
+    const joined = chunk.join(BATCH_SEPARATOR);
+    const translatedJoined = await translateFeedbackText({
+      text: joined,
+      targetLanguage,
+    });
+
+    const parts = translatedJoined.split(/\s*\|\|\|\s*/);
+    if (parts.length === chunk.length) {
+      chunk.forEach((orig, idx) => {
+        result[orig] = parts[idx].trim();
+      });
+    } else {
+      // Safe fallback if model altered delimiter count
+      const individual = await Promise.all(
+        chunk.map(async (text) => [
+          text,
+          await translateFeedbackText({ text, targetLanguage }),
+        ])
+      );
+      for (const [orig, tr] of individual) {
+        result[orig] = tr;
+      }
+    }
+  }
+
+  return result;
+}

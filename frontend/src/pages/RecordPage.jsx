@@ -20,10 +20,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { INTERVIEW_PROMPTS, QUESTION_CATEGORIES } from '../data/questions';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useSession } from '../context/SessionContext';
-import {
-  analyzeInterviewAnswer,
-  transcribeAudioRecording,
-} from '../utils/audioApi';
+import { transcribeAudioRecording } from '../utils/audioApi';
 import { formatDuration } from '../utils/formatters';
 import { cn } from '../utils/cn';
 
@@ -107,24 +104,12 @@ export function RecordPage() {
       return;
     }
 
-    // Preserve transcript even if Sarvam 105B analysis fails
-    let analysis = null;
-    let analysisError = null;
-    if (transcription.transcript && transcription.transcript.trim().length > 0) {
-      setSubmitStage('Analysing your answer…');
-      try {
-        analysis = await analyzeInterviewAnswer({
-          category: selectedPrompt.category,
-          question: selectedPrompt.question,
-          transcript: transcription.transcript,
-        });
-      } catch (err) {
-        analysisError =
-          err?.message || 'Could not analyse your answer with Sarvam 105B.';
-      }
-    } else {
-      analysisError = 'No spoken words were detected in the transcript to analyse.';
-    }
+    // Navigate immediately once Saaras finishes so the user sees their live
+    // transcript right away while ReportPage runs Sarvam 105B asynchronously.
+    const emptyTranscriptError =
+      !transcription.transcript || transcription.transcript.trim().length === 0
+        ? 'No spoken words were detected in the transcript to analyse.'
+        : null;
 
     saveSubmission({
       prompt: selectedPrompt,
@@ -132,8 +117,8 @@ export function RecordPage() {
       durationSeconds: recorder.durationSeconds,
       mimeType: recorder.mimeType,
       transcription,
-      analysis,
-      analysisError,
+      analysis: null,
+      analysisError: emptyTranscriptError,
     });
     setIsSubmitting(false);
     setSubmitStage('');

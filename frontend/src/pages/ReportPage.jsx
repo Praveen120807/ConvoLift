@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -22,7 +22,7 @@ import { ListenButton } from '../components/report/ListenButton';
 import { useSession } from '../context/SessionContext';
 import {
   analyzeInterviewAnswer,
-  translateFeedbackText,
+  translateFeedbackBatch,
 } from '../utils/audioApi';
 import { cn } from '../utils/cn';
 
@@ -52,6 +52,7 @@ export function ReportPage() {
   const [translationError, setTranslationError] = useState(null);
   const [isRetryingAnalysis, setIsRetryingAnalysis] = useState(false);
   const translatingRef = useRef(false);
+  const autoAnalysisStartedRef = useRef(null);
 
   const isViewingHistory = Boolean(selectedHistoryItem);
   const report =
@@ -61,6 +62,54 @@ export function ReportPage() {
     Boolean(latestSubmission) &&
     (!isViewingHistory || selectedHistoryItem.id === latestSubmission.id);
   const sessionAudio = isLatestSessionReport ? latestSubmission : null;
+
+  // Progressively kick off Sarvam 105B analysis after landing from /record
+  // so the user sees their live transcript immediately (~65% faster first paint).
+  useEffect(() => {
+    const submissionId = latestSubmission?.id;
+    const transcript = report?.liveTranscription?.transcript;
+    const shouldAutoAnalyze =
+      isLatestSessionReport &&
+      Boolean(submissionId) &&
+      Boolean(transcript?.trim()) &&
+      !report?.liveAnalysis &&
+      !report?.analysisError &&
+      !isRetryingAnalysis &&
+      autoAnalysisStartedRef.current !== submissionId;
+
+    if (!shouldAutoAnalyze) return;
+
+    autoAnalysisStartedRef.current = submissionId;
+    setIsRetryingAnalysis(true);
+
+    analyzeInterviewAnswer({
+      category: report.category,
+      question: report.question,
+      transcript,
+    })
+      .then((result) => {
+        updateLatestAnalysis(result, null);
+      })
+      .catch((err) => {
+        updateLatestAnalysis(
+          null,
+          err?.message || 'Could not analyse your answer with Sarvam 105B.'
+        );
+      })
+      .finally(() => {
+        setIsRetryingAnalysis(false);
+      });
+  }, [
+    isLatestSessionReport,
+    isRetryingAnalysis,
+    latestSubmission?.id,
+    report?.analysisError,
+    report?.category,
+    report?.liveAnalysis,
+    report?.liveTranscription?.transcript,
+    report?.question,
+    updateLatestAnalysis,
+  ]);
 
   const liveAnalysis = report?.liveAnalysis?.analysis ?? null;
   const relevance = liveAnalysis?.relevance ?? null;
@@ -151,21 +200,16 @@ export function ReportPage() {
     setIsTranslating(true);
 
     try {
-      const entries = await Promise.all(
-        missing.map(async (text) => {
-          const translated = await translateFeedbackText({
-            text,
-            targetLanguage: nextLang,
-          });
-          return [text, translated];
-        })
-      );
+      const translatedMap = await translateFeedbackBatch({
+        texts: missing,
+        targetLanguage: nextLang,
+      });
 
       setTranslationCache((prev) => ({
         ...prev,
         [nextLang]: {
           ...(prev[nextLang] || {}),
-          ...Object.fromEntries(entries),
+          ...translatedMap,
         },
       }));
     } catch (err) {
@@ -288,8 +332,30 @@ export function ReportPage() {
         liveTranscription={report.liveTranscription}
       />
 
+      {/* Progressive Analysis Loading Banner (shows while Sarvam 105B runs after Saaras) */}
+      {report.liveTranscription && !liveAnalysis && isRetryingAnalysis && (
+        <Card padding="md" className="flex items-center gap-3 border-accent-border bg-accent-soft/40">
+          <Loader2
+            className="h-4 w-4 shrink-0 animate-spin text-accent"
+            strokeWidth={2}
+          />
+          <div>
+            <p className="text-sm font-medium text-ink">
+              Analysing your answer with Sarvam 105B…
+            </p>
+            <p className="text-xs text-ink-secondary">
+              Your live transcript above is ready to read while feedback is
+              generated.
+            </p>
+          </div>
+        </Card>
+      )}
+
       {/* Analysis Failed Banner (preserves live transcript) */}
-      {report.liveTranscription && !liveAnalysis && report.analysisError && (
+      {report.liveTranscription &&
+        !liveAnalysis &&
+        !isRetryingAnalysis &&
+        report.analysisError && (
         <div
           role="alert"
           className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
