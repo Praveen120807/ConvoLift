@@ -7,7 +7,9 @@ Instead of simply teaching vocabulary or grammar, ConvoLift focuses on how users
 
 **Project Track:** Learn a New Skill  
 **Hackathon:** Sarvam AI Year-End Hackathon 2026  
-**Current Status:** Day 3 — All four core **Sarvam AI** integrations (**Saaras v4**, **Sarvam 105B**, **Mayura v1**, **Bulbul v4 Flash**) are implemented, wired end-to-end across React + Express, verified live via API tests, and all mock reports/history have been removed.
+**Live Frontend:** [https://convo-lift.vercel.app](https://convo-lift.vercel.app)  
+**Live Backend:** [https://convolift-backend.vercel.app](https://convolift-backend.vercel.app)  
+**Current Status:** Day 4 — Deployed on Vercel with **Context-Aware Interview Intelligence**, **Upstash Redis rate limiting**, **batched Mayura translation**, and **progressive report loading**.
 
 ---
 
@@ -21,17 +23,20 @@ Common difficulties include:
 - Repeated use of filler words.
 - Limited vocabulary and repetitive expressions.
 - Difficulty structuring answers.
+- Giving off-topic or incomplete responses during interviews.
 - Lack of awareness about recurring communication mistakes.
-- Limited opportunities to practise and measure improvement.
 
 Traditional language-learning applications often focus on lessons and vocabulary rather than analysing how users communicate in realistic situations.
 
 ## 2. Our Solution
 
-ConvoLift provides a structured, end-to-end speaking-practice workflow:
+ConvoLift provides a progressive, end-to-end speaking-practice workflow:
 
 ```text
-Record Answer → Saaras v4 (STT) → Sarvam 105B (Analysis) → Mayura v1 (EN/TE/HI) → Bulbul v4 Flash (TTS)
+Record Answer → Saaras v4 (STT) → Immediate Transcript on /report
+                                → Sarvam 105B (Two-Stage Context-Aware Evaluation)
+                                → Mayura v1 (Batched EN / TE / HI Translation)
+                                → Bulbul v4 Flash (On-Demand WAV Speech Playback)
 ```
 
 **Core idea:**
@@ -44,184 +49,106 @@ Record Answer → Saaras v4 (STT) → Sarvam 105B (Analysis) → Mayura v1 (EN/T
 
 - Categorised interview question bank (`Introduction`, `Technical`, `Behavioural`, `HR`).
 - Browser-based audio recording via MediaRecorder API with timer, pause/resume, playback, discard, and re-record.
-- Live staged submission (`Transcribing your answer…` → `Analysing your answer…`) with duplicate-submit prevention and retry handling.
-- Independent failure recovery: if Saaras fails, analysis does not run and audio is preserved; if Sarvam 105B fails, the live transcript is preserved with an in-place **Retry Analysis** button.
+- Navigates to `/report` **immediately** after Saaras v4 completes (~`3.5s`) so users see their live verbatim transcript while Sarvam 105B runs asynchronously.
+- Independent failure recovery: if Saaras fails, audio is preserved with retry; if Sarvam 105B fails, the live transcript is preserved with an in-place **Retry Analysis** button.
 
-### B. Report — Live Speaking Feedback
+### B. Report — Context-Aware Speaking Feedback
 
 - **Live verbatim transcript** from **Sarvam Saaras v4** with detected `languageCode`.
-- **Overall score** and **5 category scores** (`grammar`, `vocabulary`, `clarity`, `relevance`, `structure`) from **Sarvam 105B**.
-- **Strengths**, **grammar corrections**, **vocabulary suggestions**, **weak sentences**, **professionally improved answer**, and **3 actionable recommendations**.
-- **Feedback translation** via **Sarvam Mayura v1** (`English`, `Telugu`, `Hindi`) with in-memory caching to avoid duplicate API calls.
-- **On-demand speech playback** via **Sarvam Bulbul v4 Flash** (**Listen / Pause** buttons on the improved answer and grammar corrections).
-- **Session audio playback** preserved for the latest recording.
+- **Two-stage context-aware evaluation** from **Sarvam 105B**:
+  - Classifies answers as `RELEVANT`, `PARTIALLY_RELEVANT`, `IRRELEVANT`, or `INSUFFICIENT_INFORMATION`.
+  - Uses category-specific rubrics for `Introduction`, `Technical`, `Behavioural`, and `HR`.
+  - Hard backend guardrail strips hallucinated scores/corrections for `IRRELEVANT` and `INSUFFICIENT_INFORMATION` responses.
+  - Displays overall score, 6 category scores (`grammar`, `vocabulary`, `clarity`, `relevance`, `structure`, `completeness`), strengths, grammar corrections, vocabulary suggestions, professionally improved answer, and 3 actionable recommendations for scorable responses.
+- **Batched feedback translation** via **Sarvam Mayura v1** (`English`, `Telugu`, `Hindi`) — packs explanations into 1–2 API calls (≤ 950 chars/chunk) with in-memory caching to avoid duplicate calls and `429` errors.
+- **On-demand speech playback** via **Sarvam Bulbul v4 Flash** (**Listen / Pause** buttons on the improved answer, grammar corrections, and non-scorable guidance messages).
 
 ### C. Progress — Session Tracking
 
 - Tracks real attempts recorded in the current browser session (starts empty — zero mock data).
 - Displays observed grammar/vocabulary issue counts, score trends, and clickable attempt history.
 
+### D. Credit Protection & Security
+
+- **Upstash Redis rate limiting** (`@upstash/redis` + `@upstash/ratelimit`) on all 4 Sarvam endpoints:
+  - Per-IP per-minute: `5 req / 1 m` (sliding window)
+  - Per-IP per-day: `30 req / 1 d` (fixed window)
+  - Global per-day: `100 req / 1 d` (shared across all users/instances)
+- Per-minute check runs first; per-IP daily and global daily checks run in parallel via `Promise.all`.
+- Production fails closed with `HTTP 503` if Redis is unavailable; health and non-AI routes remain unaffected.
+- `SARVAM_API_KEY` and Upstash Redis credentials live strictly in server-side environment variables.
+
 ## 4. Technology Stack
 
-### Frontend
-
-| Technology | Purpose |
-|---|---|
-| React 19 | UI development |
-| Vite | Development server and build tool |
-| JavaScript | Application logic |
-| Tailwind CSS 4 | Styling and responsive design |
-| React Router | Application navigation |
-| Lucide React | Icons |
-| MediaRecorder API | Browser audio recording |
-
-### Backend
-
-| Technology | Purpose | Status |
+| Layer | Technology | Status |
 |---|---|---|
-| Node.js | JavaScript runtime (ES Modules) | Completed |
-| Express.js 5 | REST API server | Completed |
-| Multer | In-memory multipart audio upload (≤ 4 MB) | Completed |
-| Native Fetch API | Server-side Sarvam API communication | Completed |
-| dotenv & cors | Environment configuration & CORS | Completed |
-| PostgreSQL | Persistent application storage | Planned |
-
-### AI Integration
-
-| Sarvam Product | Model | Purpose | Status |
-|---|---|---|---|
-| **Saaras v4** | `saaras:v4` (`verbatim`) | Live speech-to-text transcription | **Completed & Verified Live** |
-| **Sarvam 105B** | `sarvam-105b` | Structured interview answer analysis | **Completed & Verified Live** |
-| **Mayura v1** | `mayura:v1` (`modern-colloquial`) | English → Telugu / Hindi explanations | **Completed & Verified Live** |
-| **Bulbul v4 Flash** | `bulbul:v4-flash` | On-demand English / Telugu / Hindi TTS | **Completed & Verified Live** |
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Lucide React | Deployed (Vercel) |
+| Backend | Node.js (ES Modules), Express 5, Multer (`memoryStorage`), Native Fetch | Deployed (Vercel) |
+| Rate Limiting | Upstash Redis (`@upstash/redis`, `@upstash/ratelimit`) | Deployed & Verified |
+| Speech-to-Text | Sarvam **Saaras v4** (`saaras:v4`, `verbatim`) | Live in Production |
+| Evaluation | Sarvam **105B** (`sarvam-105b`, two-stage context-aware) | Live in Production |
+| Translation | Sarvam **Mayura v1** (`mayura:v1`, `modern-colloquial`, batched) | Live in Production |
+| Text-to-Speech | Sarvam **Bulbul v4 Flash** (`bulbul:v4-flash`, binary WAV) | Live in Production |
+| Database | PostgreSQL | Planned |
 
 ## 5. Backend API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/health` | Service health check (`{ "status": "UP", "application": "ConvoLift" }`) |
-| `POST` | `/api/audio/upload` | Validates multipart audio (`audio` field, ≤ 4 MB, memory storage) |
-| `POST` | `/api/audio/transcribe` | Transcribes audio via **Sarvam Saaras v4** (`verbatim`) |
-| `POST` | `/api/audio/speak` | Synthesizes speech via **Sarvam Bulbul v4 Flash** (returns binary `audio/wav`) |
-| `POST` | `/api/analysis/analyze` | Analyses `{ question, transcript }` via **Sarvam 105B** |
-| `POST` | `/api/translation/translate-feedback` | Translates feedback `{ text, targetLanguage }` via **Sarvam Mayura v1** |
-| `POST` | `/api/sessions` | Creates a practice session (`question`, `category`) — in-memory |
-| `GET` | `/api/sessions` | Lists available sessions — in-memory |
-| `GET` | `/api/sessions/:sessionId` | Retrieves a session by UUID — in-memory |
-| `GET` | `/api/reports/:sessionId` | Retrieves the report for a session (returns `404` until generated) |
+| Method | Endpoint | Rate Limited | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | No | Health check (`{ "status": "UP", "application": "ConvoLift" }`) |
+| `POST` | `/api/audio/upload` | No | Validates multipart audio (`audio` field, ≤ 4 MB, memory storage) |
+| `POST` | `/api/audio/transcribe` | Yes | Transcribes audio via **Sarvam Saaras v4** (`verbatim`) |
+| `POST` | `/api/audio/speak` | Yes | Synthesizes speech via **Sarvam Bulbul v4 Flash** (binary `audio/wav`) |
+| `POST` | `/api/analysis/analyze` | Yes | Two-stage context-aware evaluation via **Sarvam 105B** |
+| `POST` | `/api/translation/translate-feedback` | Yes | Translates feedback via **Sarvam Mayura v1** |
+| `POST` | `/api/sessions` | No | Creates a practice session (`question`, `category`) — in-memory |
+| `GET` | `/api/sessions` | No | Lists available sessions — in-memory |
+| `GET` | `/api/sessions/:sessionId` | No | Retrieves a session by UUID — in-memory |
+| `GET` | `/api/reports/:sessionId` | No | Retrieves the report for a session (`404` until generated) |
 
-Supported audio MIME types: `audio/webm`, `audio/wav`, `audio/mpeg`, `audio/mp4`, `audio/ogg`, `audio/aac`.
-
-## 6. Application Structure
-
-```text
-ConvoLift/
-├── README.md
-├── .gitignore
-├── backend/
-│   ├── src/
-│   │   ├── config/env.js
-│   │   ├── controllers/
-│   │   │   ├── analysis.controller.js
-│   │   │   ├── audio.controller.js
-│   │   │   ├── health.controller.js
-│   │   │   ├── report.controller.js
-│   │   │   ├── session.controller.js
-│   │   │   └── translation.controller.js
-│   │   ├── middleware/
-│   │   │   ├── error.middleware.js
-│   │   │   └── upload.middleware.js
-│   │   ├── routes/
-│   │   │   ├── analysis.routes.js
-│   │   │   ├── audio.routes.js
-│   │   │   ├── health.routes.js
-│   │   │   ├── report.routes.js
-│   │   │   ├── session.routes.js
-│   │   │   └── translation.routes.js
-│   │   ├── services/
-│   │   │   ├── sarvam.service.js
-│   │   │   ├── sarvamAnalysis.service.js
-│   │   │   ├── sarvamTranslate.service.js
-│   │   │   ├── sarvamTts.service.js
-│   │   │   └── session.service.js
-│   │   ├── utils/
-│   │   │   ├── audio.util.js
-│   │   │   └── validation.util.js
-│   │   └── app.js
-│   ├── server.js
-│   ├── .env.example
-│   ├── .gitignore
-│   ├── package.json
-│   └── README.md
-└── frontend/
-    ├── public/
-    ├── src/
-    │   ├── components/
-    │   │   ├── report/
-    │   │   │   └── ListenButton.jsx
-    │   │   └── progress/
-    │   ├── config/api.js
-    │   ├── context/SessionContext.jsx
-    │   ├── data/questions.js
-    │   ├── hooks/useAudioRecorder.js
-    │   ├── pages/
-    │   │   ├── RecordPage.jsx
-    │   │   ├── ReportPage.jsx
-    │   │   └── ProgressPage.jsx
-    │   ├── utils/
-    │   │   ├── audioApi.js
-    │   │   └── progressCalculations.js
-    │   ├── App.jsx
-    │   ├── main.jsx
-    │   └── index.css
-    ├── .env.example
-    ├── package.json
-    └── vite.config.js
-```
-
-## 7. Day 3 Progress Report
+## 6. Day 4 Progress Report
 
 ### Completed
 
-- [x] Integrated **Sarvam 105B** (`POST /api/analysis/analyze`) with strict JSON schema validation and reasoning-token handling (`max_tokens: 4096`).
-- [x] Integrated **Sarvam Mayura v1** (`POST /api/translation/translate-feedback`) for English → Telugu (`te-IN`) & Hindi (`hi-IN`) explanations with 1,000-character limit validation.
-- [x] Integrated **Sarvam Bulbul v4 Flash** (`POST /api/audio/speak`) returning binary `audio/wav` for English, Telugu, and Hindi with 2,500-character limit validation and valid persona IDs.
-- [x] Added reusable `<ListenButton />` component with loading state, play/pause toggle, duplicate-request guard, inline errors, and `URL.revokeObjectURL` cleanup.
-- [x] Wired the full 4-model pipeline (`Record → Saaras v4 → Sarvam 105B → Mayura v1 → Bulbul v4 Flash`) into `RecordPage`, `SessionContext`, and `ReportPage` with independent error handling and in-memory translation caching.
-- [x] Added centralized frontend API configuration (`frontend/src/config/api.js` and `frontend/.env.example`).
-- [x] Removed `frontend/src/data/mockData.js` and extracted the static question bank into `frontend/src/data/questions.js` — zero mock reports or history remain.
-- [x] Passed live API verification across all 4 Sarvam models and full static/security audit (`0` vulnerabilities, `0` secrets exposed in frontend).
+- [x] Implemented **Context-Aware Interview Intelligence** (two-stage evaluation, 4 categories, 4 relevance statuses, and non-scorable answer guardrails stripping hallucinated scores).
+- [x] Implemented **Upstash Redis API rate limiting** (`5/min`, `30/day` per IP, `100/day` global) with fail-closed `503` protection in production and live `PING → PONG` verification.
+- [x] Parallelized per-IP daily and global daily Redis checks via `Promise.all`.
+- [x] Compacted the Sarvam 105B system prompt, reducing local analysis latency from `22,724 ms` → **`10,988 ms`** (**`51.6%` faster**; `6,594 ms` in production).
+- [x] Added Vercel serverless deployment configs (`backend/api/index.js`, `backend/vercel.json` with `maxDuration: 60`, and `frontend/vercel.json` SPA fallback rewrite).
+- [x] Deployed both frontend (`https://convo-lift.vercel.app`) and backend (`https://convolift-backend.vercel.app`) to Vercel.
+- [x] Benchmarked all live production endpoints and implemented **batched Mayura v1 translation** (reducing 3 items from `~5,085 ms` / 3 calls → **`2,591 ms`** / 1 call, preventing self-triggered `429`s).
+- [x] Implemented **progressive report loading** (users see live transcripts in **`3,486 ms`** instead of waiting **`10,080 ms`** — **`65.4%` faster** time-to-first-useful-content).
 
 ### Pending
 
-- [ ] Interactive browser click-through verification (physical microphone recording & speaker playback).
 - [ ] PostgreSQL integration for persistent sessions, reports, and cross-session recurring mistakes.
 - [ ] Structured filler-word counting from live transcripts.
-- [ ] Production deployment (Vercel frontend & backend).
 
-## 8. Running the Project Locally
+## 7. Production Benchmarks (`https://convolift-backend.vercel.app`)
 
-### Prerequisites
+| Endpoint / Flow | Latency | Result |
+|---|---|---|
+| `GET /api/health` | `774 ms` | `HTTP 200` (`UP`) |
+| `POST /api/audio/transcribe` (Saaras v4) | `3,486 ms` | `HTTP 200` (exact verbatim transcript) |
+| `POST /api/analysis/analyze` (Sarvam 105B) | `6,594 ms` | `HTTP 200` (validated JSON) |
+| `POST /api/translation/translate-feedback` (Mayura, 1 item) | `1,695 ms` | `HTTP 200` |
+| `POST /api/translation/translate-feedback` (Mayura, 3-item batch) | `2,591 ms` | `HTTP 200` (`splitCount=3/3`, **`49%` faster**) |
+| `POST /api/audio/speak` (Bulbul v4 Flash, binary WAV) | `4,209 ms` | `HTTP 200` (`292,868` bytes) |
+| **Time to first useful content** (progressive `/report`) | **`3,486 ms`** (down from `10,080 ms`) | **`65.4%` faster perceived load** |
+| **Frontend build (`npm run build`)** | **`1.67s`** | **`0` errors** (`339.92 kB` JS bundle) |
 
-- **Node.js** & **npm**
-- A **Sarvam AI API key** (`SARVAM_API_KEY`)
+## 8. Running Locally
 
-### 1. Backend Setup
-
+### Backend
 ```bash
 cd backend
 npm install
 cp .env.example .env
-# Add your real SARVAM_API_KEY to backend/.env (never commit .env)
+# Add SARVAM_API_KEY, UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
 npm run dev
 ```
 
-Backend runs at `http://localhost:5000` (health check: `GET http://localhost:5000/api/health`).
-
-### 2. Frontend Setup
-
-In a separate terminal:
-
+### Frontend
 ```bash
 cd frontend
 npm install
@@ -229,25 +156,12 @@ cp .env.example .env
 npm run dev
 ```
 
-Frontend runs at `http://localhost:5173`.
+## 9. Current Limitations
 
-## 9. Verification Results
-
-| Component | Check | Result |
-|---|---|---|
-| Static & security audit | 24 backend JS syntax checks, frontend secret scan, `.gitignore`, `npm audit` | **PASS** (`0` secrets, `0` vulnerabilities) |
-| Saaras v4 (`saaras:v4`) | Live WAV transcription + empty/missing/unsupported/401/503 checks | **PASS** (exact verbatim match, `en-IN`) |
-| Sarvam 105B (`sarvam-105b`) | Live structured JSON analysis + validation/401/503/malformed checks | **PASS** (`overallScore`, 5 categories, 3 recommendations) |
-| Mayura v1 (`mayura:v1`) | Live EN → Telugu & EN → Hindi + limit/lang/empty/401/503 checks | **PASS** |
-| Bulbul v4 Flash (`bulbul:v4-flash`) | Live EN/TE/HI binary WAV (`RIFF`/`WAVE`, 22,050 Hz) + validation/401 | **PASS** |
-| Frontend (`frontend/`) | `npm run build` (post mock-data removal) | **PASS** (`2.72s`, 0 errors, `334.98 kB` JS bundle) |
-
-## 10. Current Limitations
-
-1. **In-memory storage:** Sessions, reports, and translation caches reset on page reload or server restart until PostgreSQL is integrated.
+1. **In-memory session storage:** `/api/sessions` and `/api/reports` reset on serverless cold starts until PostgreSQL is integrated.
 2. **Filler words:** Not yet extracted as structured counts from live Sarvam 105B output.
 3. **Upload & duration limits:** Multer enforces a **4 MB** upload cap (aligned with Vercel's 4.5 MB body limit), and Sarvam REST STT supports recordings up to **30 seconds**.
-4. **Browser mic/speaker check:** Physical microphone capture and speaker playback require a manual test in your browser at `http://localhost:5173/record`.
+4. **Upstream inference time:** Sarvam 105B (~`6.6s`) and Bulbul v4 Flash (~`4.2s`) latency are dominated by Sarvam's server-side inference.
 
 ---
 
