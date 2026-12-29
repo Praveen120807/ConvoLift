@@ -84,6 +84,14 @@ export const env = {
   sarvamGlmTimeoutMs: Number(process.env.SARVAM_GLM_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_GLM_TIMEOUT_MS)
     : 45000,
+  sarvamEmbeddingsApiUrl:
+    process.env.SARVAM_EMBEDDINGS_API_URL?.trim() ||
+    'https://api.sarvam.ai/v2/embeddings',
+  sarvamEmbeddingsModel:
+    process.env.SARVAM_EMBEDDINGS_MODEL?.trim() || 'embeddinggemma-2',
+  sarvamEmbeddingsTimeoutMs: Number(process.env.SARVAM_EMBEDDINGS_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_EMBEDDINGS_TIMEOUT_MS)
+    : 30000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
   jwtSecret: process.env.JWT_SECRET?.trim() || '',

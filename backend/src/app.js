@@ -12,6 +12,7 @@ import resumeRoutes from './routes/resume.routes.js';
 import dictateRoutes from './routes/dictate.routes.js';
 import prismRoutes from './routes/prism.routes.js';
 import questionRoutes from './routes/question.routes.js';
+import embeddingRoutes from './routes/embedding.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
 
@@ -52,6 +53,7 @@ app.use('/api/resumes', resumeRoutes);
 app.use('/api/dictate', dictateRoutes);
 app.use('/api/prism', prismRoutes);
 app.use('/api/questions', questionRoutes);
+app.use('/api/embeddings', embeddingRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

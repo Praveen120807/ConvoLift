@@ -184,6 +184,7 @@ model Resume {
   updatedAt             DateTime     @updatedAt
 
   user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillMatch            SkillMatchResult?
 
   @@index([userId, createdAt(sort: Desc)])
 }
@@ -204,4 +205,33 @@ model TranscriptRefinement {
   updatedAt          DateTime         @updatedAt
 
   session            InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model TextEmbedding {
+  id         String   @id @default(uuid())
+  model      String   @default("embeddinggemma-2") @db.VarChar(64)
+  textHash   String   @db.VarChar(64)
+  text       String   @db.VarChar(1000)
+  dimensions Int
+  vector     Float[]
+  createdAt  DateTime @default(now())
+
+  @@unique([model, textHash])
+  @@index([model])
+}
+
+model SkillMatchResult {
+  id                     String   @id @default(uuid())
+  resumeId               String   @unique
+  jobDescription         String
+  matchedSkills          Json     @default("[]")
+  partiallyMatchedSkills Json     @default("[]")
+  missingRequirements    Json     @default("[]")
+  practiceTopics         String[] @default([])
+  questionRelevance      Json     @default("[]")
+  model                  String   @default("embeddinggemma-2") @db.VarChar(64)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  resume                 Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
 }
