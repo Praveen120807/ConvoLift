@@ -60,6 +60,7 @@ model InterviewSession {
 
   user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   transcription   Transcription?
+  refinement      TranscriptRefinement?
   report          InterviewReport?
 
   @@index([userId, createdAt(sort: Desc)])
@@ -162,4 +163,22 @@ model Resume {
   user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+model TranscriptRefinement {
+  id                 String           @id @default(uuid())
+  sessionId          String           @unique
+  originalTranscript String
+  refinedText        String
+  languageCode       String?          @db.VarChar(16)
+  degraded           String?
+  corrections        Json             @default("[]")
+  usage              Json?
+  provider           String           @default("Sarvam Dictate")
+  model              String?          @db.VarChar(64)
+  requestId          String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  session            InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }

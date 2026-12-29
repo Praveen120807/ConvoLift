@@ -65,6 +65,12 @@ export const env = {
   sarvamDocAiTimeoutMs: Number(process.env.SARVAM_DOC_AI_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_DOC_AI_TIMEOUT_MS)
     : 45000,
+  sarvamDictateApiUrl:
+    process.env.SARVAM_DICTATE_API_URL?.trim() ||
+    'https://api.sarvam.ai/v2/dictate',
+  sarvamDictateTimeoutMs: Number(process.env.SARVAM_DICTATE_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_DICTATE_TIMEOUT_MS)
+    : 45000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
   jwtSecret: process.env.JWT_SECRET?.trim() || '',
