@@ -426,16 +426,16 @@ export function ReportPage() {
           role="alert"
           className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
         >
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <AlertCircle
               className="mt-0.5 h-4 w-4 shrink-0 text-warning"
               strokeWidth={2}
             />
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-ink">
                 Sarvam 105B analysis unavailable
               </p>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary wrap-anywhere">
                 {report.analysisError} Your live transcript above is preserved.
               </p>
             </div>
@@ -503,7 +503,7 @@ export function ReportPage() {
           {translationError && (
             <div
               role="alert"
-              className="rounded-lg border border-warning/25 bg-warning-soft px-3.5 py-2.5 text-xs text-ink-secondary"
+              className="rounded-lg border border-warning/25 bg-warning-soft px-3.5 py-2.5 text-xs text-ink-secondary wrap-anywhere"
             >
               {translationError}
             </div>
@@ -532,12 +532,12 @@ export function ReportPage() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-sm leading-relaxed text-ink">
+              <p className="text-sm leading-relaxed text-ink wrap-anywhere">
                 {relevance.reason}
               </p>
               {targetLanguage !== 'en-IN' &&
                 activeTranslations[relevance.reason] && (
-                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-xs leading-relaxed text-ink">
+                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-xs leading-relaxed text-ink wrap-anywhere">
                     {activeTranslations[relevance.reason]}
                   </p>
                 )}
@@ -547,13 +547,13 @@ export function ReportPage() {
             {isNonScorable && liveAnalysis.message && (
               <div className="space-y-3 border-t border-border pt-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <p className="text-xs leading-relaxed text-ink-secondary">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="text-xs leading-relaxed text-ink-secondary wrap-anywhere">
                       {liveAnalysis.message}
                     </p>
                     {targetLanguage !== 'en-IN' &&
                       activeTranslations[liveAnalysis.message] && (
-                        <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-xs leading-relaxed text-ink">
+                        <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-xs leading-relaxed text-ink wrap-anywhere">
                           {activeTranslations[liveAnalysis.message]}
                         </p>
                       )}
@@ -579,25 +579,25 @@ export function ReportPage() {
               (isNonScorable && relevance.missing?.length > 0)) && (
               <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
                 {relevance.addressed?.length > 0 && (
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <p className="text-[11px] font-medium tracking-wide text-success uppercase">
                       What you addressed
                     </p>
                     <ul className="space-y-1 text-xs text-ink-secondary">
                       {relevance.addressed.map((item, idx) => (
-                        <li key={idx}>• {item}</li>
+                        <li key={idx} className="wrap-anywhere">• {item}</li>
                       ))}
                     </ul>
                   </div>
                 )}
                 {relevance.missing?.length > 0 && (
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <p className="text-[11px] font-medium tracking-wide text-warning uppercase">
                       What was missing
                     </p>
                     <ul className="space-y-1 text-xs text-ink-secondary">
                       {relevance.missing.map((item, idx) => (
-                        <li key={idx}>• {item}</li>
+                        <li key={idx} className="wrap-anywhere">• {item}</li>
                       ))}
                     </ul>
                   </div>
@@ -645,7 +645,7 @@ export function ReportPage() {
                           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
                           strokeWidth={2}
                         />
-                        <span>{item}</span>
+                        <span className="min-w-0 wrap-anywhere">{item}</span>
                       </li>
                     ))}
                   </ul>
@@ -671,7 +671,7 @@ export function ReportPage() {
                       language="en-IN"
                     />
                   </div>
-                  <p className="text-sm leading-relaxed text-ink">
+                  <p className="text-sm leading-relaxed text-ink wrap-anywhere">
                     {liveAnalysis.improvedAnswer}
                   </p>
                 </Card>

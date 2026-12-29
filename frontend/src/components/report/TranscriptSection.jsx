@@ -51,7 +51,7 @@ export function TranscriptSection({ transcript = [], liveTranscription = null })
 
         <Card padding="lg">
           {liveTranscription.transcript.trim().length > 0 ? (
-            <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink">
+            <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-ink">
               {liveTranscription.transcript}
             </p>
           ) : (
@@ -76,8 +76,8 @@ export function TranscriptSection({ transcript = [], liveTranscription = null })
             Transcript
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Sentences with mock feedback notes are highlighted so you can scan
-            areas to tighten first.
+            Sentences with feedback notes are highlighted so you can scan areas
+            to tighten first.
           </p>
         </div>
 
@@ -118,7 +118,7 @@ export function TranscriptSection({ transcript = [], liveTranscription = null })
                   hasIssues ? meta.highlight : 'border-l-transparent bg-surface'
                 )}
               >
-                <p className="text-sm leading-relaxed text-ink">
+                <p className="text-sm leading-relaxed text-ink wrap-anywhere">
                   {sentence.text}
                 </p>
 
@@ -134,7 +134,7 @@ export function TranscriptSection({ transcript = [], liveTranscription = null })
                       );
                     })}
                     {sentence.note && (
-                      <span className="text-xs text-ink-secondary">
+                      <span className="text-xs text-ink-secondary wrap-anywhere">
                         {sentence.note}
                       </span>
                     )}
@@ -145,7 +145,7 @@ export function TranscriptSection({ transcript = [], liveTranscription = null })
           })
         ) : (
           <div className="p-6 text-center text-sm text-ink-muted">
-            No highlighted sentences found in this mock transcript.
+            No highlighted sentences found in this transcript.
           </div>
         )}
       </Card>

@@ -208,7 +208,7 @@ export function RecordPage() {
       <PageHeader
         eyebrow="Practice Studio"
         title="Record"
-        description="Select a mock interview question, record your spoken answer in the browser, review playback, and generate a simulated report card."
+        description="Select an interview question, record your spoken answer in the browser, review playback, and generate an AI feedback report."
         action={<StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>}
       />
 
@@ -238,16 +238,16 @@ export function RecordPage() {
           role="alert"
           className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
         >
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <AlertCircle
               className="mt-0.5 h-4 w-4 shrink-0 text-warning"
               strokeWidth={2}
             />
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-ink">
                 {recorder.error.title}
               </p>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary wrap-anywhere">
                 {recorder.error.detail}
               </p>
             </div>
@@ -284,11 +284,11 @@ export function RecordPage() {
                 </span>
               </div>
 
-              <h2 className="text-xl leading-snug font-semibold tracking-tight text-ink sm:text-[22px]">
+              <h2 className="text-xl leading-snug font-semibold tracking-tight text-ink wrap-anywhere sm:text-[22px]">
                 “{selectedPrompt.question}”
               </h2>
 
-              <p className="text-xs leading-relaxed text-ink-secondary">
+              <p className="text-xs leading-relaxed text-ink-secondary wrap-anywhere">
                 Tip: {selectedPrompt.tip}
               </p>
             </div>
@@ -495,16 +495,16 @@ export function RecordPage() {
                 role="alert"
                 className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-3 min-w-0">
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0 text-warning"
                     strokeWidth={2}
                   />
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">
                       Session could not be saved
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary wrap-anywhere">
                       {sessionError}
                     </p>
                   </div>
@@ -527,16 +527,16 @@ export function RecordPage() {
                 role="alert"
                 className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-3 min-w-0">
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0 text-warning"
                     strokeWidth={2}
                   />
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">
                       Transcription failed
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary wrap-anywhere">
                       {transcriptionError}
                     </p>
                   </div>
@@ -553,7 +553,7 @@ export function RecordPage() {
               </div>
             )}
 
-            {/* Honest Live Transcript + Mock Analysis Disclosure */}
+            {/* Live Sarvam Pipeline Disclosure */}
             <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5 text-xs text-ink-muted">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
               <p className="leading-relaxed">
@@ -561,12 +561,17 @@ export function RecordPage() {
                 <span className="font-medium text-ink-secondary">
                   Analyse My Answer
                 </span>{' '}
-                sends your recording to the backend for live transcription via{' '}
+                sends your recording for live transcription via{' '}
                 <span className="font-medium text-ink-secondary">
                   Sarvam Saaras v4
                 </span>
-                . Other report metrics (scores, grammar, vocabulary, fillers)
-                currently remain simulated placeholders.
+                , followed by context-aware evaluation with{' '}
+                <span className="font-medium text-ink-secondary">
+                  Sarvam 105B
+                </span>{' '}
+                (linguistic evidence only). Feedback explanations can be
+                translated with Mayura v1, and suggested answers can be played
+                back with Bulbul v4 Flash.
               </p>
             </div>
           </>
@@ -634,7 +639,7 @@ export function RecordPage() {
                   onClick={() => handleSelectPrompt(prompt.id)}
                   disabled={isActiveRecording || isSubmitting}
                   className={cn(
-                    'group flex flex-col justify-between rounded-xl border p-4 text-left transition-colors',
+                    'group flex min-w-0 flex-col justify-between rounded-xl border p-4 text-left transition-colors',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                     isSelected
                       ? 'border-accent bg-accent-soft/45'
@@ -662,12 +667,12 @@ export function RecordPage() {
                       </div>
                     </div>
 
-                    <p className="mt-3 text-sm leading-relaxed font-medium text-ink">
+                    <p className="mt-3 text-sm leading-relaxed font-medium text-ink wrap-anywhere">
                       {prompt.question}
                     </p>
                   </div>
 
-                  <p className="mt-3 border-t border-border/70 pt-2.5 text-xs text-ink-muted">
+                  <p className="mt-3 border-t border-border/70 pt-2.5 text-xs text-ink-muted wrap-anywhere">
                     Focus: {prompt.focus}
                   </p>
                 </button>

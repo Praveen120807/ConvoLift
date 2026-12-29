@@ -11,7 +11,7 @@ export function ProgressOverview({ overview }) {
           <p className="mt-2.5 text-3xl font-semibold tracking-tight text-ink tabular-nums">
             {overview.totalRecordings}
           </p>
-          <p className="mt-2 text-xs text-ink-muted">Mock session history</p>
+          <p className="mt-2 text-xs text-ink-muted">Saved in your account</p>
         </Card>
 
         <Card padding="md">

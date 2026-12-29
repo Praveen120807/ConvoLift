@@ -13,7 +13,7 @@ export function FillerWordsSection({ fillers = [] }) {
             Filler words
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Common filler expressions spotted in the mock transcript.
+            Common filler expressions spotted in the transcript.
           </p>
         </div>
         <StatusBadge tone="neutral" className="tabular-nums">
@@ -46,7 +46,7 @@ export function FillerWordsSection({ fillers = [] }) {
           </div>
         ) : (
           <p className="text-sm text-ink-secondary">
-            No filler words listed in this mock report.
+            No filler words listed in this report.
           </p>
         )}
       </Card>

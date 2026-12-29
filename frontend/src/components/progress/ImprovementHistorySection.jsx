@@ -13,8 +13,8 @@ export function ImprovementHistorySection({ history = [], onOpenReport }) {
             Improvement history
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Previous mock interview attempts. Open any row to review its report
-            card.
+            Previous practice interview attempts saved in your account. Open any
+            row to review its report card.
           </p>
         </div>
         <span className="text-xs text-ink-muted tabular-nums">
@@ -56,8 +56,10 @@ export function ImprovementHistorySection({ history = [], onOpenReport }) {
                     key={item.id}
                     className="transition-colors hover:bg-canvas/60"
                   >
-                    <td className="px-5 py-3.5">
-                      <div className="font-medium text-ink">{item.title}</div>
+                    <td className="max-w-[260px] px-5 py-3.5">
+                      <div className="font-medium text-ink wrap-anywhere">
+                        {item.title}
+                      </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <StatusBadge tone="neutral">{item.category}</StatusBadge>
                         {item.isSessionRecording && (

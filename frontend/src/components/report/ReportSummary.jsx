@@ -7,7 +7,7 @@ export function ReportSummary({ report, sessionAudio }) {
   return (
     <Card padding="lg" className="space-y-6">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-muted">
             <StatusBadge tone="neutral">{report.category}</StatusBadge>
             <span className="inline-flex items-center gap-1">
@@ -22,12 +22,12 @@ export function ReportSummary({ report, sessionAudio }) {
           </div>
 
           {report.question && (
-            <p className="max-w-2xl text-base leading-snug font-semibold text-ink">
+            <p className="max-w-2xl text-base leading-snug font-semibold text-ink wrap-anywhere">
               “{report.question}”
             </p>
           )}
 
-          <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary">
+          <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary wrap-anywhere">
             {report.summary}
           </p>
         </div>
@@ -82,7 +82,7 @@ export function ReportSummary({ report, sessionAudio }) {
         </div>
       )}
 
-      {/* Live / Mock Data Disclosure */}
+      {/* Live Pipeline Disclosure */}
       <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5 text-xs text-ink-muted">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
         <p className="leading-relaxed">
@@ -110,12 +110,8 @@ export function ReportSummary({ report, sessionAudio }) {
             </>
           ) : (
             <>
-              All transcript highlights, scores, and suggestions below use{' '}
-              <span className="font-medium text-ink-secondary">
-                realistic mock data
-              </span>{' '}
-              for UI preview. Record a new answer to run the live Sarvam
-              pipeline.
+              Detailed AI analysis is not available for this saved session yet.
+              Record a new answer to run the live Sarvam pipeline.
             </>
           )}
         </p>

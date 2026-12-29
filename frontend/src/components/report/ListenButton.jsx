@@ -108,7 +108,7 @@ export function ListenButton({ text, language = 'en-IN', className }) {
       </button>
 
       {error && (
-        <span className="text-[11px] leading-snug text-warning" role="alert">
+        <span className="max-w-full text-[11px] leading-snug text-warning wrap-anywhere" role="alert">
           {error}
         </span>
       )}

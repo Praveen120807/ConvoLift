@@ -13,7 +13,7 @@ export function RecurringMistakesSection({ mistakes = [], counts }) {
             Recurring mistakes
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Patterns spotted across multiple mock recordings and how they
+            Patterns spotted across multiple practice recordings and how they
             changed over time.
           </p>
         </div>
@@ -37,7 +37,7 @@ export function RecurringMistakesSection({ mistakes = [], counts }) {
             <Card key={mistake.id} padding="md" className="space-y-4">
               {/* Header */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge tone="neutral">{mistake.category}</StatusBadge>
                     <span className="text-xs text-ink-muted tabular-nums">
@@ -52,7 +52,7 @@ export function RecurringMistakesSection({ mistakes = [], counts }) {
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-semibold text-ink">
+                  <h3 className="text-sm font-semibold text-ink wrap-anywhere">
                     {mistake.pattern}
                   </h3>
                 </div>
@@ -76,7 +76,7 @@ export function RecurringMistakesSection({ mistakes = [], counts }) {
                     <div
                       key={`${mistake.id}-${attempt.label}`}
                       className={cn(
-                        'rounded-lg border p-3',
+                        'min-w-0 rounded-lg border p-3',
                         highlightResolved
                           ? 'border-success/25 bg-success-soft/55'
                           : 'border-border bg-canvas'
@@ -98,11 +98,11 @@ export function RecurringMistakesSection({ mistakes = [], counts }) {
                         </span>
                       </div>
 
-                      <p className="mt-1.5 text-sm leading-snug font-medium text-ink">
+                      <p className="mt-1.5 text-sm leading-snug font-medium text-ink wrap-anywhere">
                         “{attempt.text}”
                       </p>
 
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted wrap-anywhere">
                         {attempt.note}
                       </p>
                     </div>

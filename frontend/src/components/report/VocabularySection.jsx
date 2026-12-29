@@ -25,14 +25,14 @@ export function VocabularySection({ items = [], translations = {}, targetLanguag
             <Card
               key={item.id}
               padding="md"
-              className="flex flex-col justify-between gap-4"
+              className="flex min-w-0 flex-col justify-between gap-4"
             >
               <div className="space-y-3">
                 <div>
                   <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
                     Original phrasing
                   </p>
-                  <p className="mt-1 text-sm text-ink-secondary line-through decoration-border-strong">
+                  <p className="mt-1 text-sm text-ink-secondary line-through decoration-border-strong wrap-anywhere">
                     “{item.original}”
                   </p>
                 </div>
@@ -46,7 +46,7 @@ export function VocabularySection({ items = [], translations = {}, targetLanguag
                     <p className="text-[11px] font-medium tracking-wide text-accent uppercase">
                       Try instead
                     </p>
-                    <p className="mt-0.5 text-sm font-medium text-ink">
+                    <p className="mt-0.5 text-sm font-medium text-ink wrap-anywhere">
                       {item.suggestion}
                     </p>
                   </div>
@@ -54,9 +54,9 @@ export function VocabularySection({ items = [], translations = {}, targetLanguag
               </div>
 
               <div className="border-t border-border pt-3 space-y-1.5 text-xs leading-relaxed text-ink-secondary">
-                <p>{item.explanation}</p>
+                <p className="wrap-anywhere">{item.explanation}</p>
                 {targetLanguage !== 'en-IN' && translations[item.explanation] && (
-                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-ink">
+                  <p className="rounded-md bg-accent-soft/45 px-2.5 py-1.5 text-ink wrap-anywhere">
                     {translations[item.explanation]}
                   </p>
                 )}
@@ -68,7 +68,7 @@ export function VocabularySection({ items = [], translations = {}, targetLanguag
         <Card padding="md" className="text-sm text-ink-secondary">
           {isLive
             ? 'No vocabulary suggestions flagged for this answer.'
-            : 'No vocabulary suggestions listed in this mock report.'}
+            : 'No vocabulary suggestions listed in this report.'}
         </Card>
       )}
     </section>
