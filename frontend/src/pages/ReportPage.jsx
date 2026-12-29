@@ -806,9 +806,12 @@ export function ReportPage() {
         </>
       )}
 
-      {/* Filler words kept only if ever populated */}
-      {!liveAnalysis && report.fillerWords?.length > 0 && (
-        <FillerWordsSection fillers={report.fillerWords} />
+      {/* Filler words extracted deterministically from verbatim Saaras transcript */}
+      {(report.liveTranscription || report.fillerWords?.length > 0) && (
+        <FillerWordsSection
+          fillers={report.fillerWords}
+          fillerAnalysis={report.fillerAnalysis}
+        />
       )}
 
       {/* Recommendations / Guidance shown for both scorable and non-scorable live evaluations */}

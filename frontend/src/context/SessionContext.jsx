@@ -81,7 +81,10 @@ function buildLiveReport({
       suggestion: item.suggestion,
       explanation: item.reason,
     })),
-    fillerWords: [],
+    fillerWords: Array.isArray(analysis?.fillerWords)
+      ? analysis.fillerWords
+      : [],
+    fillerAnalysis: analysis?.fillerAnalysis ?? null,
     suggestions: (ai?.recommendations ?? []).map((detail, idx) => ({
       id: `rec-${idx}`,
       title: `Recommendation ${idx + 1}`,
@@ -379,6 +382,10 @@ export function SessionProvider({ children }) {
             }))
           : prev.report.suggestions,
         liveAnalysis: analysis ?? prev.report.liveAnalysis,
+        fillerWords: Array.isArray(analysis?.fillerWords)
+          ? analysis.fillerWords
+          : prev.report.fillerWords,
+        fillerAnalysis: analysis?.fillerAnalysis ?? prev.report.fillerAnalysis,
         analysisError,
       };
       return { ...prev, report: updatedReport };

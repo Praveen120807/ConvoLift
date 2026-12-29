@@ -7,6 +7,7 @@ import {
   markSessionAnalysisFailed,
   saveReportForSession,
 } from '../services/session.service.js';
+import { extractFillerWords } from '../utils/fillerWords.util.js';
 
 export const analyzeAnswer = async (req, res, next) => {
   const rawSessionId = req.body?.sessionId;
@@ -38,11 +39,15 @@ export const analyzeAnswer = async (req, res, next) => {
       });
     }
 
+    const fillerAnalysis = extractFillerWords(validated.transcript);
+
     res.status(200).json({
       success: true,
       provider: result.provider,
       model: result.model,
       analysis: result.analysis,
+      fillerWords: fillerAnalysis.fillers,
+      fillerAnalysis,
     });
   } catch (err) {
     if (sessionValidated && sessionId) {
