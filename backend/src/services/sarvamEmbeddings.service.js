@@ -4,8 +4,8 @@ import { prisma } from '../config/prisma.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const MATCH_THRESHOLDS = {
-  matched: 0.72,
-  partial: 0.50,
+  matched: 0.84,
+  partial: 0.77,
 };
 
 const MAX_TEXT_LENGTH = 1000;
