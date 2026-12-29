@@ -11,6 +11,7 @@ export const API_ENDPOINTS = {
     me: `${API_BASE_URL}/api/auth/me`,
   },
   sessions: `${API_BASE_URL}/api/sessions`,
+  recurringMistakes: `${API_BASE_URL}/api/sessions/recurring-mistakes`,
   reports: (sessionId) => `${API_BASE_URL}/api/reports/${encodeURIComponent(sessionId)}`,
   transcribeAudio: `${API_BASE_URL}/api/audio/transcribe`,
   speakAudio: `${API_BASE_URL}/api/audio/speak`,

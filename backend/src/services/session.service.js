@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { prisma } from '../config/prisma.js';
 import { createHttpError, isValidUuid } from '../utils/validation.util.js';
+import { extractFillerWords } from '../utils/fillerWords.util.js';
+import { detectRecurringMistakes } from '../utils/recurringMistakes.util.js';
 
 export const ALLOWED_CATEGORIES = ['Introduction', 'Technical', 'Behavioural', 'HR'];
 const CATEGORY_LOOKUP = new Map(
@@ -22,6 +24,11 @@ const SESSION_SELECT = {
   durationSeconds: true,
   createdAt: true,
   updatedAt: true,
+  transcription: {
+    select: {
+      transcript: true,
+    },
+  },
   report: {
     select: {
       id: true,
@@ -40,6 +47,7 @@ const toSessionDto = (record) => {
   const vocabularyIssuesCount = Array.isArray(record.report?.vocabularySuggestions)
     ? record.report.vocabularySuggestions.length
     : 0;
+  const fillerStats = extractFillerWords(record.transcription?.transcript ?? '');
 
   return {
     id: record.id,
@@ -55,7 +63,7 @@ const toSessionDto = (record) => {
     observed: {
       grammarIssues: grammarIssuesCount,
       vocabularyIssues: vocabularyIssuesCount,
-      fillerWords: 0,
+      fillerWords: fillerStats.totalCount,
     },
   };
 };
@@ -71,6 +79,8 @@ const toReportDto = (record, sessionMeta = null) => {
       }
     : null;
 
+  const fillerAnalysis = extractFillerWords(transcription?.transcript ?? '');
+
   return {
     id: record.id,
     sessionId: record.sessionId,
@@ -79,6 +89,8 @@ const toReportDto = (record, sessionMeta = null) => {
     durationSeconds: sessionMeta?.durationSeconds ?? 1,
     sessionStatus: sessionMeta?.status ?? null,
     transcription,
+    fillerWords: fillerAnalysis.fillers,
+    fillerAnalysis,
     provider: record.provider,
     model: record.model,
     createdAt: record.createdAt.toISOString(),
@@ -235,6 +247,38 @@ export const listSessions = async (userId) => {
       select: SESSION_SELECT,
     });
     return records.map(toSessionDto);
+  } catch (err) {
+    throw toSafeDatabaseError(err);
+  }
+};
+
+export const getRecurringMistakesForUser = async (userId) => {
+  try {
+    const sessions = await prisma.interviewSession.findMany({
+      where: {
+        userId,
+        report: { isNot: null },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        createdAt: true,
+        question: true,
+        category: true,
+        transcription: {
+          select: { transcript: true },
+        },
+        report: {
+          select: {
+            grammarCorrections: true,
+            vocabularySuggestions: true,
+            weakSentences: true,
+          },
+        },
+      },
+    });
+
+    return detectRecurringMistakes(sessions);
   } catch (err) {
     throw toSafeDatabaseError(err);
   }

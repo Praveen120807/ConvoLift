@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Info, Loader2 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
@@ -17,6 +17,7 @@ import {
   sortHistoryNewestFirst,
 } from '../utils/progressCalculations';
 import { useSession } from '../context/SessionContext';
+import { fetchRecurringMistakes } from '../utils/progressApi';
 
 export function ProgressPage() {
   const navigate = useNavigate();
@@ -30,9 +31,50 @@ export function ProgressPage() {
 
   const history = sessionHistory;
 
+  const [recurringData, setRecurringData] = useState({
+    totalSessionsAnalyzed: 0,
+    hasSufficientHistory: false,
+    counts: {
+      totalRecurring: 0,
+      needsPractice: 0,
+      improving: 0,
+      resolved: 0,
+      insufficientData: 0,
+    },
+    recurringMistakes: [],
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchRecurringMistakes()
+      .then((data) => {
+        if (!active || !data) return;
+        setRecurringData({
+          totalSessionsAnalyzed: data.totalSessionsAnalyzed ?? 0,
+          hasSufficientHistory: Boolean(data.hasSufficientHistory),
+          counts: data.counts ?? {},
+          recurringMistakes: Array.isArray(data.recurringMistakes)
+            ? data.recurringMistakes
+            : [],
+        });
+      })
+      .catch(() => {
+        // Non-blocking: Progress overview & history still render cleanly
+      });
+    return () => {
+      active = false;
+    };
+  }, [history.length]);
+
   const overview = useMemo(() => computeProgressOverview(history), [history]);
   const trends = useMemo(() => computeLearningTrends(history), [history]);
-  const mistakeCounts = useMemo(() => computeMistakeCounts([]), []);
+  const mistakeCounts = useMemo(
+    () =>
+      recurringData.counts?.totalRecurring > 0
+        ? recurringData.counts
+        : computeMistakeCounts([]),
+    [recurringData.counts]
+  );
   const newestFirstHistory = useMemo(
     () => sortHistoryNewestFirst(history),
     [history]
@@ -116,7 +158,12 @@ export function ProgressPage() {
 
           <ProgressOverview overview={overview} />
           <LearningTrendsSection trends={trends} />
-          <RecurringMistakesSection mistakes={[]} counts={mistakeCounts} />
+          <RecurringMistakesSection
+            mistakes={recurringData.recurringMistakes}
+            counts={mistakeCounts}
+            totalSessionsAnalyzed={recurringData.totalSessionsAnalyzed}
+            hasSufficientHistory={recurringData.hasSufficientHistory}
+          />
           <ImprovementHistorySection
             history={newestFirstHistory}
             onOpenReport={handleOpenReport}
