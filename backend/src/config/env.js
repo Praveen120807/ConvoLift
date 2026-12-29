@@ -92,6 +92,12 @@ export const env = {
   sarvamEmbeddingsTimeoutMs: Number(process.env.SARVAM_EMBEDDINGS_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_EMBEDDINGS_TIMEOUT_MS)
     : 30000,
+  sarvamVoicesBaseUrl:
+    process.env.SARVAM_VOICES_BASE_URL?.trim().replace(/\/+$/, '') ||
+    'https://api.sarvam.ai/voices',
+  sarvamVoiceCloneTimeoutMs: Number(process.env.SARVAM_VOICE_CLONE_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_VOICE_CLONE_TIMEOUT_MS)
+    : 45000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
   jwtSecret: process.env.JWT_SECRET?.trim() || '',

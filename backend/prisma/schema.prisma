@@ -46,6 +46,7 @@ model User {
 
   sessions     InterviewSession[]
   resumes      Resume[]
+  clonedVoice  ClonedVoice?
 }
 
 model InterviewSession {
@@ -234,4 +235,18 @@ model SkillMatchResult {
   updatedAt              DateTime @updatedAt
 
   resume                 Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model ClonedVoice {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  sarvamVoiceId    String   @unique @db.VarChar(128)
+  name             String   @db.VarChar(80)
+  language         String   @default("en-IN") @db.VarChar(16)
+  consentConfirmed Boolean  @default(false)
+  consentAt        DateTime
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
