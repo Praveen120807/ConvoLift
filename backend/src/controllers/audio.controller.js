@@ -8,6 +8,10 @@ import {
   synthesizeSpeechWithBulbul,
   validateSpeakInput,
 } from '../services/sarvamTts.service.js';
+import {
+  getSessionById,
+  saveTranscriptionForSession,
+} from '../services/session.service.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const uploadAudio = (req, res, next) => {
@@ -60,6 +64,11 @@ export const uploadAudio = (req, res, next) => {
 
 export const transcribeAudio = async (req, res, next) => {
   const file = req.file;
+  const rawSessionId = req.body?.sessionId;
+  const sessionId =
+    typeof rawSessionId === 'string' && rawSessionId.trim().length > 0
+      ? rawSessionId.trim()
+      : null;
 
   try {
     if (!file) {
@@ -78,7 +87,25 @@ export const transcribeAudio = async (req, res, next) => {
       );
     }
 
+    // Validate session exists and belongs to authenticated user BEFORE spending Sarvam credits
+    if (sessionId) {
+      await getSessionById(sessionId, req.user.id);
+    }
+
     const result = await transcribeWithSarvam(file);
+
+    if (sessionId) {
+      await saveTranscriptionForSession({
+        sessionId,
+        userId: req.user.id,
+        transcript: result.transcript,
+        languageCode: result.languageCode,
+        requestId: result.requestId,
+        provider: result.provider,
+        audioMime: normalizeMimeType(file.mimetype) || null,
+        audioSize: file.size,
+      });
+    }
 
     res.status(200).json({
       success: true,

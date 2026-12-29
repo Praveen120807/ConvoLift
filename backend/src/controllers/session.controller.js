@@ -5,10 +5,13 @@ import {
   validateCreateSessionInput,
 } from '../services/session.service.js';
 
-export const createSession = (req, res, next) => {
+export const createSession = async (req, res, next) => {
   try {
     const validated = validateCreateSessionInput(req.body);
-    const session = createSessionRecord(validated);
+    const session = await createSessionRecord({
+      ...validated,
+      userId: req.user.id,
+    });
 
     res.status(201).json({
       success: true,
@@ -19,9 +22,9 @@ export const createSession = (req, res, next) => {
   }
 };
 
-export const getSession = (req, res, next) => {
+export const getSession = async (req, res, next) => {
   try {
-    const session = getSessionById(req.params.sessionId);
+    const session = await getSessionById(req.params.sessionId, req.user.id);
 
     res.status(200).json({
       success: true,
@@ -32,9 +35,9 @@ export const getSession = (req, res, next) => {
   }
 };
 
-export const getAllSessions = (_req, res, next) => {
+export const getAllSessions = async (req, res, next) => {
   try {
-    const sessions = listSessions();
+    const sessions = await listSessions(req.user.id);
 
     res.status(200).json({
       success: true,

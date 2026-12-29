@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { env } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import audioRoutes from './routes/audio.routes.js';
 import sessionRoutes from './routes/session.routes.js';
 import reportRoutes from './routes/report.routes.js';
@@ -26,7 +27,7 @@ app.use(
       callback(null, false);
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
     maxAge: 3600,
   })
 );
@@ -35,6 +36,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/audio', audioRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/reports', reportRoutes);
