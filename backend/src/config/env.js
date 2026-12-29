@@ -61,6 +61,8 @@ export const env = {
     : 45000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
+  jwtSecret: process.env.JWT_SECRET?.trim() || '',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN?.trim() || '7d',
   trustProxy: process.env.TRUST_PROXY?.trim()
     ? (process.env.TRUST_PROXY.trim() === 'true'
         ? true
