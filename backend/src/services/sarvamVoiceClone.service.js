@@ -25,51 +25,121 @@ const requireApiKey = () => {
   return env.sarvamApiKey;
 };
 
+const safeStringArray = (value) =>
+  Array.isArray(value)
+    ? value.map((item) => (typeof item === 'string' ? item.trim() : '')).filter(Boolean).slice(0, 12)
+    : [];
+
 const mapVoiceError = (statusCode, rawBody) => {
   let detail = null;
+  let providerCode = null;
+  let failureReasons = [];
+  let failedChecks = [];
+  let requestId = null;
+  let attemptId = null;
+
   try {
     const parsed = JSON.parse(rawBody);
-    detail = parsed?.error?.message || parsed?.message || parsed?.detail || null;
+    const errObj =
+      parsed?.error && typeof parsed.error === 'object' ? parsed.error : parsed;
+    detail =
+      (typeof errObj?.message === 'string' && errObj.message.trim()) ||
+      (typeof parsed?.message === 'string' && parsed.message.trim()) ||
+      (typeof parsed?.detail === 'string' && parsed.detail.trim()) ||
+      null;
+    providerCode =
+      (typeof errObj?.code === 'string' && errObj.code.trim()) || null;
+    failureReasons = safeStringArray(
+      errObj?.failure_reasons ?? parsed?.failure_reasons
+    );
+    failedChecks = safeStringArray(
+      errObj?.failed_checks ?? parsed?.failed_checks
+    );
+    requestId =
+      (typeof errObj?.request_id === 'string' && errObj.request_id.trim()) ||
+      (typeof parsed?.request_id === 'string' && parsed.request_id.trim()) ||
+      null;
+    attemptId =
+      (typeof errObj?.attempt_id === 'string' && errObj.attempt_id.trim()) ||
+      (typeof parsed?.attempt_id === 'string' && parsed.attempt_id.trim()) ||
+      null;
   } catch {
     // Do not leak raw non-JSON upstream payloads
   }
 
+  const attachDetails = (httpErr, fallbackCode) => {
+    const hasDetails =
+      providerCode ||
+      failureReasons.length > 0 ||
+      failedChecks.length > 0 ||
+      requestId ||
+      attemptId;
+    if (hasDetails) {
+      httpErr.details = {
+        code: providerCode || fallbackCode,
+        message: detail || httpErr.message,
+        failureReasons,
+        failedChecks,
+        requestId,
+        attemptId,
+      };
+    }
+    return httpErr;
+  };
+
   if (statusCode === 401 || statusCode === 403) {
-    return createHttpError(
-      401,
-      'INVALID_API_KEY',
-      'Sarvam Voice Cloning authentication failed. Verify SARVAM_API_KEY and beta account access.'
+    return attachDetails(
+      createHttpError(
+        401,
+        'INVALID_API_KEY',
+        'Sarvam Voice Cloning authentication failed. Verify SARVAM_API_KEY and beta account access.'
+      ),
+      'INVALID_API_KEY'
     );
   }
   if (statusCode === 429) {
-    return createHttpError(
-      429,
-      'SARVAM_RATE_LIMITED',
-      'Sarvam Voice Cloning rate limit reached. Please wait and try again.'
+    return attachDetails(
+      createHttpError(
+        429,
+        'SARVAM_RATE_LIMITED',
+        'Sarvam Voice Cloning rate limit reached. Please wait and try again.'
+      ),
+      'SARVAM_RATE_LIMITED'
     );
   }
   if (statusCode === 400 || statusCode === 422) {
-    return createHttpError(
-      400,
-      'SARVAM_REQUEST_REJECTED',
-      detail
-        ? `Sarvam Voice Cloning rejected the request: ${detail}`
-        : `Sarvam Voice Cloning rejected the request. Use ${VOICE_CLONE_RECOMMENDED_RANGE} of clean single-speaker audio.`
+    const effectiveCode = providerCode || 'SARVAM_REQUEST_REJECTED';
+    const baseMessage = detail
+      ? `Sarvam Voice Cloning rejected the request: ${detail}`
+      : `Sarvam Voice Cloning rejected the request. Use ${VOICE_CLONE_RECOMMENDED_RANGE} of clean single-speaker audio.`;
+    const message =
+      failureReasons.length > 0
+        ? `${baseMessage} (${failureReasons.join(' ')})`
+        : baseMessage;
+    return attachDetails(
+      createHttpError(statusCode, effectiveCode, message),
+      effectiveCode
     );
   }
   if (statusCode === 404) {
-    return createHttpError(
-      404,
-      'VOICE_NOT_FOUND',
-      'Cloned voice was not found on Sarvam.'
+    return attachDetails(
+      createHttpError(
+        404,
+        'VOICE_NOT_FOUND',
+        'Cloned voice was not found on Sarvam.'
+      ),
+      'VOICE_NOT_FOUND'
     );
   }
-  return createHttpError(
-    502,
-    'SARVAM_VOICE_ERROR',
-    detail
-      ? `Sarvam Voice Cloning returned an error: ${detail}`
-      : `Sarvam Voice Cloning returned an error (HTTP ${statusCode}).`
+  return attachDetails(
+    createHttpError(
+      502,
+      'SARVAM_VOICE_ERROR',
+      detail
+        ? `Sarvam Voice Cloning returned an error: ${detail}`
+        : `Sarvam Voice Cloning returned an error (HTTP ${statusCode}).`
+    ),
+    'SARVAM_VOICE_ERROR'
   );
 };
 

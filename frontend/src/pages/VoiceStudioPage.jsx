@@ -190,10 +190,15 @@ export function VoiceStudioPage() {
       setConsent(false);
       await refreshVoice();
     } catch (err) {
-      setCreateError(
-        err?.message ||
-          'Could not create cloned voice. Check beta access and try again.'
-      );
+      setCreateError({
+        message:
+          err?.message ||
+          'Could not create cloned voice. Check beta access and try again.',
+        guidance: Array.isArray(err?.guidance) ? err.guidance : [],
+        failedChecks: Array.isArray(err?.failedChecks) ? err.failedChecks : [],
+        requestId: err?.requestId || null,
+        attemptId: err?.attemptId || null,
+      });
     } finally {
       setIsCreating(false);
     }
@@ -767,9 +772,41 @@ export function VoiceStudioPage() {
               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger"
               strokeWidth={2}
             />
-            <span className="min-w-0 leading-relaxed wrap-anywhere">
-              {createError}
-            </span>
+            <div className="min-w-0 space-y-1.5 leading-relaxed">
+              <p className="font-medium wrap-anywhere">
+                {typeof createError === 'string'
+                  ? createError
+                  : createError.message}
+              </p>
+              {typeof createError === 'object' &&
+                createError.guidance?.length > 0 && (
+                  <ul className="list-disc space-y-0.5 pl-4 text-ink-secondary">
+                    {createError.guidance.map((reason, idx) => (
+                      <li key={idx} className="wrap-anywhere">
+                        {reason}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              {typeof createError === 'object' &&
+                createError.failedChecks?.length > 0 && (
+                  <p className="text-[11px] text-ink-muted wrap-anywhere">
+                    Failed checks: {createError.failedChecks.join(', ')}
+                  </p>
+                )}
+              {typeof createError === 'object' &&
+                (createError.requestId || createError.attemptId) && (
+                  <p className="text-[10px] text-ink-muted tabular-nums wrap-anywhere">
+                    {createError.requestId
+                      ? `Request ID: ${createError.requestId}`
+                      : ''}
+                    {createError.requestId && createError.attemptId ? ' · ' : ''}
+                    {createError.attemptId
+                      ? `Attempt ID: ${createError.attemptId}`
+                      : ''}
+                  </p>
+                )}
+            </div>
           </div>
         )}
 

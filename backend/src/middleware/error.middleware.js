@@ -47,9 +47,26 @@ export const errorHandler = (err, req, res, _next) => {
     );
   }
 
-  res.status(statusCode).json({
+  const responseBody = {
     success: false,
     errorCode,
     message,
-  });
+  };
+
+  if (shouldExposeMessage && err?.details && typeof err.details === 'object') {
+    responseBody.error = {
+      code: err.details.code || errorCode,
+      message: err.details.message || message,
+      failureReasons: Array.isArray(err.details.failureReasons)
+        ? err.details.failureReasons
+        : [],
+      failedChecks: Array.isArray(err.details.failedChecks)
+        ? err.details.failedChecks
+        : [],
+      ...(err.details.requestId ? { requestId: err.details.requestId } : {}),
+      ...(err.details.attemptId ? { attemptId: err.details.attemptId } : {}),
+    };
+  }
+
+  res.status(statusCode).json(responseBody);
 };

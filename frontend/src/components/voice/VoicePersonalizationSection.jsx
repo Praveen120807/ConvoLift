@@ -148,10 +148,15 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
       setConsentChecked(false);
       setSuccessMessage('Personalized voice created and saved to your account.');
     } catch (err) {
-      setError(
-        err?.message ||
-          'Could not create cloned voice. Standard Bulbul playback remains available.'
-      );
+      setError({
+        message:
+          err?.message ||
+          'Could not create cloned voice. Standard Bulbul playback remains available.',
+        guidance: Array.isArray(err?.guidance) ? err.guidance : [],
+        failedChecks: Array.isArray(err?.failedChecks) ? err.failedChecks : [],
+        requestId: err?.requestId || null,
+        attemptId: err?.attemptId || null,
+      });
     } finally {
       setIsCreating(false);
     }
@@ -232,7 +237,33 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning"
             strokeWidth={2}
           />
-          <span className="min-w-0 leading-relaxed wrap-anywhere">{error}</span>
+          <div className="min-w-0 space-y-1.5 leading-relaxed">
+            <p className="font-medium wrap-anywhere">
+              {typeof error === 'string' ? error : error.message}
+            </p>
+            {typeof error === 'object' && error.guidance?.length > 0 && (
+              <ul className="list-disc space-y-0.5 pl-4 text-ink-secondary">
+                {error.guidance.map((reason, idx) => (
+                  <li key={idx} className="wrap-anywhere">
+                    {reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {typeof error === 'object' && error.failedChecks?.length > 0 && (
+              <p className="text-[11px] text-ink-muted wrap-anywhere">
+                Failed checks: {error.failedChecks.join(', ')}
+              </p>
+            )}
+            {typeof error === 'object' &&
+              (error.requestId || error.attemptId) && (
+                <p className="text-[10px] text-ink-muted tabular-nums wrap-anywhere">
+                  {error.requestId ? `Request ID: ${error.requestId}` : ''}
+                  {error.requestId && error.attemptId ? ' · ' : ''}
+                  {error.attemptId ? `Attempt ID: ${error.attemptId}` : ''}
+                </p>
+              )}
+          </div>
         </div>
       )}
 
