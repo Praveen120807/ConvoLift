@@ -1,8 +1,9 @@
 import { env } from '../config/env.js';
+import { MAYURA_ENABLED_LANGUAGE_CODES } from '../config/languages.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const SOURCE_LANGUAGE_CODE = 'en-IN';
-export const SUPPORTED_TARGET_LANGUAGES = new Set(['en-IN', 'te-IN', 'hi-IN']);
+export const SUPPORTED_TARGET_LANGUAGES = new Set(MAYURA_ENABLED_LANGUAGE_CODES);
 export const MAX_TRANSLATION_CHARS = 1000;
 
 const extractSafeErrorMessage = (rawBody) => {

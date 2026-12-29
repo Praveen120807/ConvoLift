@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
+import {
+  FORMAL_TRANSLATE_SOURCE_CODES,
+  FORMAL_TRANSLATE_TARGET_CODES,
+  FORMAL_TRANSLATE_TARGET_LANGUAGES,
+} from '../config/languages.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const SARVAM_TRANSLATE_MODEL = 'sarvam-translate:v1';
@@ -8,39 +13,11 @@ export const SARVAM_TRANSLATE_MAX_CHARS = 2000;
 /**
  * All 22 scheduled Indian languages + English (en-IN) supported by sarvam-translate:v1.
  */
-export const SARVAM_TRANSLATE_LANGUAGES = [
-  { code: 'as-IN', name: 'Assamese', nativeName: 'অসমীয়া' },
-  { code: 'bn-IN', name: 'Bengali', nativeName: 'বাংলা' },
-  { code: 'brx-IN', name: 'Bodo', nativeName: 'बड़ो' },
-  { code: 'doi-IN', name: 'Dogri', nativeName: 'डोगरी' },
-  { code: 'gu-IN', name: 'Gujarati', nativeName: 'ગુજરાતી' },
-  { code: 'hi-IN', name: 'Hindi', nativeName: 'हिन्दी' },
-  { code: 'kn-IN', name: 'Kannada', nativeName: 'ಕನ್ನಡ' },
-  { code: 'ks-IN', name: 'Kashmiri', nativeName: 'كٲشُر' },
-  { code: 'kok-IN', name: 'Konkani', nativeName: 'कोंकणी' },
-  { code: 'mai-IN', name: 'Maithili', nativeName: 'मैथिली' },
-  { code: 'ml-IN', name: 'Malayalam', nativeName: 'മലയാളം' },
-  { code: 'mni-IN', name: 'Manipuri (Meiteilon)', nativeName: 'মৈতৈলোন্' },
-  { code: 'mr-IN', name: 'Marathi', nativeName: 'मराठी' },
-  { code: 'ne-IN', name: 'Nepali', nativeName: 'नेपाली' },
-  { code: 'od-IN', name: 'Odia', nativeName: 'ଓଡ଼ିଆ' },
-  { code: 'pa-IN', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ' },
-  { code: 'sa-IN', name: 'Sanskrit', nativeName: 'संस्कृतम्' },
-  { code: 'sat-IN', name: 'Santali', nativeName: 'ᱥᱟᱱᱛᱟᱲᱤ' },
-  { code: 'sd-IN', name: 'Sindhi', nativeName: 'سنڌي' },
-  { code: 'ta-IN', name: 'Tamil', nativeName: 'தமிழ்' },
-  { code: 'te-IN', name: 'Telugu', nativeName: 'తెలుగు' },
-  { code: 'ur-IN', name: 'Urdu', nativeName: 'اردو' },
-];
+export const SARVAM_TRANSLATE_LANGUAGES = FORMAL_TRANSLATE_TARGET_LANGUAGES;
 
-export const ALLOWED_SOURCE_CODES = new Set([
-  'en-IN',
-  ...SARVAM_TRANSLATE_LANGUAGES.map((l) => l.code),
-]);
+export const ALLOWED_SOURCE_CODES = FORMAL_TRANSLATE_SOURCE_CODES;
 
-export const ALLOWED_TARGET_CODES = new Set(
-  SARVAM_TRANSLATE_LANGUAGES.map((l) => l.code)
-);
+export const ALLOWED_TARGET_CODES = FORMAL_TRANSLATE_TARGET_CODES;
 
 /**
  * Namespaced SHA-256 hash ensures sarvam-translate:v1 cache entries NEVER collide

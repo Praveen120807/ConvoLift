@@ -1,23 +1,15 @@
 import { env } from '../config/env.js';
 import {
+  VOICE_CLONE_LANGUAGE_CODES,
+  VOICE_CLONE_RECOMMENDED_RANGE,
+} from '../config/languages.js';
+import {
   normalizeMimeType,
   sanitizeFilename,
 } from '../utils/audio.util.js';
 import { createHttpError } from '../utils/validation.util.js';
 
-export const SUPPORTED_CLONE_LANGUAGES = [
-  'en-IN',
-  'hi-IN',
-  'te-IN',
-  'ta-IN',
-  'kn-IN',
-  'ml-IN',
-  'mr-IN',
-  'bn-IN',
-  'gu-IN',
-  'pa-IN',
-  'od-IN',
-];
+export const SUPPORTED_CLONE_LANGUAGES = VOICE_CLONE_LANGUAGE_CODES;
 
 const SUPPORTED_LANG_SET = new Set(SUPPORTED_CLONE_LANGUAGES);
 export const MAX_CLONE_TEXT_LENGTH = 1000;
@@ -62,7 +54,7 @@ const mapVoiceError = (statusCode, rawBody) => {
       'SARVAM_REQUEST_REJECTED',
       detail
         ? `Sarvam Voice Cloning rejected the request: ${detail}`
-        : 'Sarvam Voice Cloning rejected the request. Use 10-15 seconds of clean single-speaker audio.'
+        : `Sarvam Voice Cloning rejected the request. Use ${VOICE_CLONE_RECOMMENDED_RANGE} of clean single-speaker audio.`
     );
   }
   if (statusCode === 404) {

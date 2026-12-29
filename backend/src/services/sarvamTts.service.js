@@ -1,10 +1,11 @@
 import { env } from '../config/env.js';
+import { BULBUL_ENABLED_LANGUAGE_CODES } from '../config/languages.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const MAX_TTS_CHARS = 2500;
 
 /**
- * Valid Bulbul v4 Flash persona IDs mapped per target language.
+ * Valid Bulbul v4 Flash persona IDs mapped per enabled target language.
  * Persona IDs in bulbul:v4-flash use the <name>_<language>_<style> format.
  */
 export const DEFAULT_SPEAKERS_BY_LANGUAGE = {
@@ -13,7 +14,7 @@ export const DEFAULT_SPEAKERS_BY_LANGUAGE = {
   'te-IN': 'simran_en_customer',
 };
 
-export const SUPPORTED_TTS_LANGUAGES = new Set(Object.keys(DEFAULT_SPEAKERS_BY_LANGUAGE));
+export const SUPPORTED_TTS_LANGUAGES = new Set(BULBUL_ENABLED_LANGUAGE_CODES);
 
 const extractSafeErrorMessage = (rawBody) => {
   if (!rawBody || typeof rawBody !== 'string') return null;
@@ -102,7 +103,7 @@ export const validateSpeakInput = (payload) => {
     throw createHttpError(
       400,
       'UNSUPPORTED_LANGUAGE',
-      `Unsupported language "${typeof rawLanguage === 'string' ? rawLanguage.trim() : ''}". Allowed values: en-IN, te-IN, hi-IN.`
+      `Unsupported Bulbul TTS language "${typeof rawLanguage === 'string' ? rawLanguage.trim() : ''}". Enabled verified languages: ${BULBUL_ENABLED_LANGUAGE_CODES.join(', ')}.`
     );
   }
 
