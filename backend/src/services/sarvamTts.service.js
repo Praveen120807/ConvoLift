@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { BULBUL_ENABLED_LANGUAGE_CODES } from '../config/languages.js';
+import { validateSpeakableText } from '../utils/speechText.util.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const MAX_TTS_CHARS = 2500;
@@ -80,23 +81,7 @@ export const validateSpeakInput = (payload) => {
     );
   }
 
-  const rawText = payload.text;
-  if (typeof rawText !== 'string' || rawText.trim().length === 0) {
-    throw createHttpError(
-      400,
-      'EMPTY_TEXT',
-      '"text" is required and must be a non-empty string.'
-    );
-  }
-
-  const text = rawText.trim();
-  if (text.length > MAX_TTS_CHARS) {
-    throw createHttpError(
-      400,
-      'TEXT_TOO_LONG',
-      `"text" exceeds the ${MAX_TTS_CHARS}-character limit for Sarvam Bulbul v4 Flash (received ${text.length} characters).`
-    );
-  }
+  const text = validateSpeakableText(payload.text, { maxLength: MAX_TTS_CHARS });
 
   const rawLanguage = payload.language ?? 'en-IN';
   if (typeof rawLanguage !== 'string' || !SUPPORTED_TTS_LANGUAGES.has(rawLanguage.trim())) {

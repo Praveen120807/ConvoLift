@@ -7,6 +7,7 @@ import {
   normalizeMimeType,
   sanitizeFilename,
 } from '../utils/audio.util.js';
+import { validateSpeakableText } from '../utils/speechText.util.js';
 import { createHttpError } from '../utils/validation.util.js';
 
 export const SUPPORTED_CLONE_LANGUAGES = VOICE_CLONE_LANGUAGE_CODES;
@@ -182,24 +183,8 @@ export const validateCloneLanguage = (language) => {
   return normalized;
 };
 
-export const validateCloneText = (text) => {
-  if (typeof text !== 'string' || text.trim().length === 0) {
-    throw createHttpError(
-      400,
-      'EMPTY_TEXT',
-      '"text" is required and must be a non-empty string.'
-    );
-  }
-  const trimmed = text.trim();
-  if (trimmed.length > MAX_CLONE_TEXT_LENGTH) {
-    throw createHttpError(
-      400,
-      'TEXT_TOO_LONG',
-      `"text" must not exceed ${MAX_CLONE_TEXT_LENGTH} characters for voice cloning.`
-    );
-  }
-  return trimmed;
-};
+export const validateCloneText = (text) =>
+  validateSpeakableText(text, { maxLength: MAX_CLONE_TEXT_LENGTH });
 
 /**
  * Beta: Creates a saved voice profile via POST /voices/create.
