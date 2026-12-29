@@ -15,6 +15,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ReportSummary } from '../components/report/ReportSummary';
 import { TranscriptSection } from '../components/report/TranscriptSection';
 import { RefineTranscriptSection } from '../components/report/RefineTranscriptSection';
+import { AnswerIntelligenceSection } from '../components/report/AnswerIntelligenceSection';
 import { GrammarSection } from '../components/report/GrammarSection';
 import { VocabularySection } from '../components/report/VocabularySection';
 import { FillerWordsSection } from '../components/report/FillerWordsSection';
@@ -406,6 +407,16 @@ export function ReportPage() {
           originalSaarasTranscript={report.liveTranscription.transcript}
           languageCode={report.liveTranscription.languageCode}
           sessionAudioBlob={sessionAudio?.audioBlob || null}
+        />
+      )}
+
+      {/* Optional Sarvam Prism Answer Intelligence (probabilistic signal separate from Sarvam 105B) */}
+      {report.liveTranscription?.transcript?.trim() && (
+        <AnswerIntelligenceSection
+          sessionId={requestedSessionId}
+          category={report.category}
+          question={report.question}
+          transcript={report.liveTranscription.transcript}
         />
       )}
 

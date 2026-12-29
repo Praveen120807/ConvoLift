@@ -31,4 +31,9 @@ export const API_ENDPOINTS = {
     bySession: (sessionId) =>
       `${API_BASE_URL}/api/dictate/${encodeURIComponent(sessionId)}`,
   },
+  prism: {
+    evaluate: `${API_BASE_URL}/api/prism/evaluate`,
+    bySession: (sessionId) =>
+      `${API_BASE_URL}/api/prism/${encodeURIComponent(sessionId)}`,
+  },
 };
