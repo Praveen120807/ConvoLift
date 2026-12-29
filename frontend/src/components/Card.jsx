@@ -1,6 +1,11 @@
 import { cn } from '../utils/cn';
 
-export function Card({ children, className, padding = 'md' }) {
+export function Card({
+  children,
+  className,
+  padding = 'md',
+  elevated = false,
+}) {
   const paddingMap = {
     none: '',
     sm: 'p-4',
@@ -11,7 +16,8 @@ export function Card({ children, className, padding = 'md' }) {
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-surface',
+        'rounded-xl border border-border transition-colors duration-150',
+        elevated ? 'bg-surface-subtle' : 'bg-surface',
         paddingMap[padding],
         className
       )}

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  Check,
+  Copy,
   Loader2,
   Mic,
   RefreshCw,
@@ -44,6 +46,7 @@ export function QuestionsPage() {
   const [useResume, setUseResume] = useState(false);
 
   const [questions, setQuestions] = useState([]);
+  const [copiedId, setCopiedId] = useState(null);
   const [meta, setMeta] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState(null);
@@ -95,6 +98,16 @@ export function QuestionsPage() {
       );
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleCopy = async (item) => {
+    try {
+      await navigator.clipboard.writeText(item.question);
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1500);
+    } catch {
+      // Clipboard API unavailable
     }
   };
 
@@ -345,15 +358,33 @@ export function QuestionsPage() {
                   )}
                 </div>
 
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleStartInterview(item)}
-                  className="self-start"
-                >
-                  <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Start Interview
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleStartInterview(item)}
+                  >
+                    <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Start Interview
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleCopy(item)}
+                  >
+                    {copiedId === item.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-success" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Copy
+                      </>
+                    )}
+                  </Button>
+                </div>
               </Card>
             ))}
           </div>

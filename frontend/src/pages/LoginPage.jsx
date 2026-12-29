@@ -43,7 +43,7 @@ export function LoginPage() {
 
     try {
       await login({ email: trimmedEmail, password });
-      navigate('/record', { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err?.message || 'Invalid email or password.');
     } finally {

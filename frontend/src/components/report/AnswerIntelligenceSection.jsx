@@ -18,9 +18,9 @@ const pct = (value) =>
 
 const RELEVANCE_LABEL = {
   RELEVANT: { label: 'Relevant', tone: 'success' },
-  PARTIALLY_RELEVANT: { label: 'Partially Relevant', tone: 'accent' },
-  IRRELEVANT: { label: 'Irrelevant', tone: 'warning' },
-  INSUFFICIENT_INFORMATION: { label: 'Insufficient Info', tone: 'warning' },
+  PARTIALLY_RELEVANT: { label: 'Partially Relevant', tone: 'warning' },
+  IRRELEVANT: { label: 'Irrelevant', tone: 'danger' },
+  INSUFFICIENT_INFORMATION: { label: 'Insufficient Info', tone: 'danger' },
 };
 
 const SPECIFICITY_LABEL = {

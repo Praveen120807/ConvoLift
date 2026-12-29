@@ -48,6 +48,7 @@ export function ResumePage() {
   const [pollStatusLabel, setPollStatusLabel] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [jobDescription, setJobDescription] = useState('');
   const [error, setError] = useState(null);
   const [questionError, setQuestionError] = useState(null);
@@ -142,9 +143,7 @@ export function ResumePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleFileSelected = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  const processPdfFile = async (file) => {
     if (!file) return;
 
     setError(null);
@@ -175,6 +174,20 @@ export function ResumePage() {
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleFileSelected = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    await processPdfFile(file);
+  };
+
+  const handleDrop = async (event) => {
+    event.preventDefault();
+    setIsDragging(false);
+    if (isUploading || isDeleting) return;
+    const file = event.dataTransfer?.files?.[0];
+    await processPdfFile(file);
   };
 
   const handleDelete = async () => {
@@ -271,17 +284,34 @@ export function ResumePage() {
           <span>Loading your saved resume…</span>
         </Card>
       ) : !resume ? (
-        <Card padding="lg" className="text-center">
-          <div className="mx-auto flex max-w-md flex-col items-center py-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-accent-border bg-accent-soft text-accent">
+        <Card
+          padding="lg"
+          className={`border-dashed text-center transition-colors ${
+            isDragging
+              ? 'border-cyan bg-cyan-soft/40'
+              : 'border-border-strong hover:border-accent-border'
+          }`}
+        >
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className="mx-auto flex max-w-md flex-col items-center py-10"
+          >
+            <div className="bg-brand-gradient flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm shadow-accent/25">
               <FileUp className="h-6 w-6" strokeWidth={1.75} />
             </div>
             <h2 className="mt-4 text-base font-semibold text-ink">
-              Upload your PDF resume
+              {isDragging
+                ? 'Drop your PDF resume here'
+                : 'Drag & drop your PDF resume'}
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
               Extract your skills, education, projects, internships, experience,
-              and certifications (PDF only, max 4 MB).
+              and certifications with Sarvam Document AI (PDF only, max 4 MB).
             </p>
             <Button
               variant="primary"
