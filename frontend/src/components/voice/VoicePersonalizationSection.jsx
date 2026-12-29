@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
+  Download,
   Loader2,
   Mic,
   Play,
@@ -8,6 +10,7 @@ import {
   ShieldCheck,
   Square,
   Trash2,
+  Upload,
   Volume2,
 } from 'lucide-react';
 import { Card } from '../Card';
@@ -15,6 +18,15 @@ import { Button } from '../Button';
 import { StatusBadge } from '../StatusBadge';
 import { useAudioRecorder } from '../../hooks/useAudioRecorder';
 import { formatDuration } from '../../utils/formatters';
+import { notifyVoiceChanged } from '../report/ListenButton';
+import {
+  ALLOWED_VOICE_AUDIO_MIME_TYPES,
+  CLONE_LANGUAGES,
+  MAX_VOICE_AUDIO_BYTES,
+  VOICE_CLONE_RECOMMENDED_RANGE,
+  probeAudioDurationSeconds,
+  validateVoiceSampleDuration,
+} from '../../config/languages';
 import {
   createClonedVoice,
   deleteClonedVoice,
@@ -22,44 +34,34 @@ import {
   speakWithClonedVoice,
 } from '../../utils/voiceApi';
 
-const CLONE_LANGUAGES = [
-  { code: 'en-IN', label: 'English (en-IN)' },
-  { code: 'hi-IN', label: 'Hindi (hi-IN)' },
-  { code: 'te-IN', label: 'Telugu (te-IN)' },
-  { code: 'ta-IN', label: 'Tamil (ta-IN)' },
-  { code: 'kn-IN', label: 'Kannada (kn-IN)' },
-  { code: 'ml-IN', label: 'Malayalam (ml-IN)' },
-  { code: 'mr-IN', label: 'Marathi (mr-IN)' },
-  { code: 'bn-IN', label: 'Bengali (bn-IN)' },
-  { code: 'gu-IN', label: 'Gujarati (gu-IN)' },
-  { code: 'pa-IN', label: 'Punjabi (pa-IN)' },
-  { code: 'od-IN', label: 'Odia (od-IN)' },
-];
-
 export function VoicePersonalizationSection({ sampleText = '' }) {
   const recorder = useAudioRecorder();
-  const previewAudioRef = useRef(null);
+  const uploadInputRef = useRef(null);
   const previewUrlRef = useRef(null);
 
   const [voice, setVoice] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [uploadedFile, setUploadedFile] = useState(null);
   const [voiceName, setVoiceName] = useState('My ConvoLift Voice');
   const [language, setLanguage] = useState('en-IN');
   const [consentChecked, setConsentChecked] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [previewAudioUrl, setPreviewAudioUrl] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
   const [error, setError] = useState(null);
 
+  const activeBlob = uploadedFile || recorder.audioBlob;
+  const activeMime = uploadedFile?.type || recorder.mimeType || 'audio/webm';
+
   const cleanupPreview = () => {
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      previewAudioRef.current = null;
-    }
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
+    setPreviewAudioUrl(null);
   };
 
   useEffect(() => {
@@ -80,21 +82,71 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
     };
   }, []);
 
+  const handleFileSelect = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setError(null);
+    setSuccessMessage(null);
+
+    const baseMime = (file.type || '').split(';')[0].trim().toLowerCase();
+    if (!ALLOWED_VOICE_AUDIO_MIME_TYPES.includes(baseMime)) {
+      setError(
+        `Unsupported audio format (${baseMime || 'unknown'}). Allowed: WebM, WAV, MP3, MP4, OGG, AAC.`
+      );
+      return;
+    }
+    if (file.size === 0) {
+      setError('The selected audio file is empty.');
+      return;
+    }
+    if (file.size > MAX_VOICE_AUDIO_BYTES) {
+      setError('Audio sample exceeds the 4 MB maximum file size limit.');
+      return;
+    }
+
+    const duration = await probeAudioDurationSeconds(file);
+    const durationErr = validateVoiceSampleDuration(duration);
+    if (durationErr) {
+      setError(durationErr);
+      return;
+    }
+
+    if (recorder.status === 'stopped') {
+      recorder.discardRecording();
+    }
+    setUploadedFile(file);
+  };
+
   const handleCreate = async () => {
-    if (!recorder.audioBlob || !consentChecked || isCreating) return;
+    if (!activeBlob || !consentChecked || isCreating) return;
+
+    if (!uploadedFile && recorder.status === 'stopped') {
+      const durationErr = validateVoiceSampleDuration(recorder.durationSeconds);
+      if (durationErr) {
+        setError(durationErr);
+        return;
+      }
+    }
+
     setIsCreating(true);
     setError(null);
+    setSuccessMessage(null);
     try {
       const created = await createClonedVoice({
-        audioBlob: recorder.audioBlob,
-        mimeType: recorder.mimeType,
+        audioBlob: activeBlob,
+        mimeType: activeMime,
         name: voiceName,
         language,
         consent: consentChecked,
       });
       setVoice(created);
+      notifyVoiceChanged();
+      setUploadedFile(null);
       recorder.discardRecording();
       setConsentChecked(false);
+      setSuccessMessage('Personalized voice created and saved to your account.');
     } catch (err) {
       setError(
         err?.message ||
@@ -121,9 +173,7 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
       });
       const url = URL.createObjectURL(blob);
       previewUrlRef.current = url;
-      const audio = new Audio(url);
-      previewAudioRef.current = audio;
-      await audio.play();
+      setPreviewAudioUrl(url);
     } catch (err) {
       cleanupPreview();
       setError(
@@ -139,10 +189,14 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
     if (!voice || isDeleting) return;
     setIsDeleting(true);
     setError(null);
+    setSuccessMessage(null);
     cleanupPreview();
     try {
       await deleteClonedVoice();
       setVoice(null);
+      notifyVoiceChanged();
+      setConfirmingDelete(false);
+      setSuccessMessage('Personalized voice deleted. Standard Bulbul playback remains active.');
     } catch (err) {
       setError(err?.message || 'Could not delete your cloned voice.');
     } finally {
@@ -182,50 +236,106 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
         </div>
       )}
 
+      {successMessage && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-success/25 bg-success-soft px-3.5 py-2.5 text-xs text-success"
+        >
+          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          <span className="min-w-0 leading-relaxed">{successMessage}</span>
+        </div>
+      )}
+
       {isLoading ? (
         <div className="flex items-center gap-2 text-xs text-ink-muted">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>Loading voice settings…</span>
         </div>
       ) : voice ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-semibold text-ink wrap-anywhere">
-              {voice.name}
-            </p>
-            <p className="text-xs text-ink-muted">
-              Language: {voice.language} · Consent recorded
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handlePreview}
-              disabled={isPreviewing || isDeleting}
-            >
-              {isPreviewing ? (
+        <div className="space-y-3 rounded-lg border border-border bg-canvas p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold text-ink wrap-anywhere">
+                {voice.name}
+              </p>
+              <p className="text-xs text-ink-muted">
+                Language: {voice.language} · Consent recorded
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handlePreview}
+                disabled={isPreviewing || isDeleting}
+              >
+                {isPreviewing ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Generating…
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    {sampleText ? 'Preview Feedback' : 'Preview'}
+                  </>
+                )}
+              </Button>
+
+              {confirmingDelete ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Generating…
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? 'Deleting…' : 'Confirm Delete'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmingDelete(false)}
+                    disabled={isDeleting}
+                  >
+                    Cancel
+                  </Button>
                 </>
               ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  {sampleText ? 'Preview Feedback' : 'Preview'}
-                </>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setConfirmingDelete(true)}
+                  disabled={isDeleting || isPreviewing}
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Delete Voice
+                </Button>
               )}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleDelete}
-              disabled={isDeleting || isPreviewing}
-            >
-              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-              {isDeleting ? 'Deleting…' : 'Delete Voice'}
-            </Button>
+            </div>
           </div>
+
+          {previewAudioUrl && (
+            <div className="space-y-2 rounded-lg border border-border bg-surface p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusBadge tone="success">Preview Ready</StatusBadge>
+                <a
+                  href={previewAudioUrl}
+                  download="convolift-cloned-preview.wav"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-border-strong"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Download WAV
+                </a>
+              </div>
+              <audio
+                controls
+                src={previewAudioUrl}
+                className="w-full"
+                preload="metadata"
+              />
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-4 rounded-lg border border-border bg-canvas p-4">
@@ -235,12 +345,22 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
               strokeWidth={1.75}
             />
             <p className="leading-relaxed">
-              Record <strong>10–15 seconds</strong> of clean speech to create a
-              private voice profile via Sarvam Instant Voice Cloning. Your
-              reference recording is never made public, and you can delete your
-              cloned voice at any time.
+              Record or upload <strong>{VOICE_CLONE_RECOMMENDED_RANGE}</strong> of
+              clean single-speaker speech (max 4 MB) to create a private voice
+              profile via Sarvam Instant Voice Cloning. Your reference recording
+              is never made public, and you can delete your cloned voice at any
+              time.
             </p>
           </div>
+
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept={ALLOWED_VOICE_AUDIO_MIME_TYPES.join(',')}
+            onChange={handleFileSelect}
+            className="hidden"
+            aria-label="Upload reference audio sample"
+          />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
@@ -288,11 +408,15 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={recorder.startRecording}
+                onClick={() => {
+                  setUploadedFile(null);
+                  setError(null);
+                  recorder.startRecording();
+                }}
                 disabled={!recorder.isSupported || isCreating}
               >
                 <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Record Reference (10–15s)
+                Record Reference ({VOICE_CLONE_RECOMMENDED_RANGE})
               </Button>
             )}
             {(recorder.status === 'recording' ||
@@ -306,31 +430,50 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
                 Stop ({formatDuration(recorder.durationSeconds)})
               </Button>
             )}
-            {recorder.status === 'stopped' && (
-              <>
-                <span className="text-xs text-ink-secondary tabular-nums">
-                  Recorded {formatDuration(recorder.durationSeconds)}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={recorder.discardRecording}
-                  disabled={isCreating}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Re-record
-                </Button>
-              </>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => uploadInputRef.current?.click()}
+              disabled={isCreating || recorder.status === 'recording'}
+            >
+              <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Upload Audio
+            </Button>
+            {(recorder.status === 'stopped' || uploadedFile) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setUploadedFile(null);
+                  recorder.discardRecording();
+                }}
+                disabled={isCreating}
+              >
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Clear Sample
+              </Button>
             )}
           </div>
 
+          {uploadedFile && (
+            <p className="text-xs text-cyan wrap-anywhere">
+              Selected file: {uploadedFile.name} (
+              {Math.max(1, Math.round(uploadedFile.size / 1024))} KB)
+            </p>
+          )}
+
           {recorder.status === 'stopped' && recorder.audioUrl && (
-            <audio
-              controls
-              src={recorder.audioUrl}
-              className="w-full"
-              preload="metadata"
-            />
+            <div className="space-y-1">
+              <span className="text-xs text-ink-secondary tabular-nums">
+                Recorded {formatDuration(recorder.durationSeconds)}
+              </span>
+              <audio
+                controls
+                src={recorder.audioUrl}
+                className="w-full"
+                preload="metadata"
+              />
+            </div>
           )}
 
           <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink">
@@ -352,7 +495,7 @@ export function VoicePersonalizationSection({ sampleText = '' }) {
             variant="accent"
             size="sm"
             onClick={handleCreate}
-            disabled={!recorder.audioBlob || !consentChecked || isCreating}
+            disabled={!activeBlob || !consentChecked || isCreating}
           >
             {isCreating ? (
               <>

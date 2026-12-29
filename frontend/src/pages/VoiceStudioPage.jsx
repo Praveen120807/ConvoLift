@@ -29,36 +29,15 @@ import {
 } from '../utils/voiceApi';
 import { formatDuration, formatShortDate } from '../utils/formatters';
 import { cn } from '../utils/cn';
-
-const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = [
-  'audio/webm',
-  'audio/wav',
-  'audio/mpeg',
-  'audio/mp4',
-  'audio/ogg',
-  'audio/aac',
-];
-
-const BULBUL_LANGUAGES = [
-  { code: 'en-IN', label: 'English (en-IN)' },
-  { code: 'te-IN', label: 'Telugu (te-IN)' },
-  { code: 'hi-IN', label: 'Hindi (hi-IN)' },
-];
-
-const CLONE_LANGUAGES = [
-  { code: 'en-IN', label: 'English (en-IN)' },
-  { code: 'hi-IN', label: 'Hindi (hi-IN)' },
-  { code: 'te-IN', label: 'Telugu (te-IN)' },
-  { code: 'ta-IN', label: 'Tamil (ta-IN)' },
-  { code: 'kn-IN', label: 'Kannada (kn-IN)' },
-  { code: 'ml-IN', label: 'Malayalam (ml-IN)' },
-  { code: 'mr-IN', label: 'Marathi (mr-IN)' },
-  { code: 'bn-IN', label: 'Bengali (bn-IN)' },
-  { code: 'gu-IN', label: 'Gujarati (gu-IN)' },
-  { code: 'pa-IN', label: 'Punjabi (pa-IN)' },
-  { code: 'od-IN', label: 'Odia (od-IN)' },
-];
+import {
+  ALLOWED_VOICE_AUDIO_MIME_TYPES as ALLOWED_MIME_TYPES,
+  BULBUL_LANGUAGES,
+  CLONE_LANGUAGES,
+  MAX_VOICE_AUDIO_BYTES as MAX_AUDIO_BYTES,
+  VOICE_CLONE_RECOMMENDED_RANGE,
+  probeAudioDurationSeconds,
+  validateVoiceSampleDuration,
+} from '../config/languages';
 
 export function VoiceStudioPage() {
   const recorder = useAudioRecorder();
@@ -145,7 +124,7 @@ export function VoiceStudioPage() {
   const activeBlob = uploadedFile || recorder.audioBlob;
   const activeMime = uploadedFile?.type || recorder.mimeType || 'audio/webm';
 
-  const handleFileSelect = (event) => {
+  const handleFileSelect = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
@@ -169,6 +148,13 @@ export function VoiceStudioPage() {
       return;
     }
 
+    const duration = await probeAudioDurationSeconds(file);
+    const durationErr = validateVoiceSampleDuration(duration);
+    if (durationErr) {
+      setCreateError(durationErr);
+      return;
+    }
+
     if (recorder.status === 'stopped') {
       recorder.discardRecording();
     }
@@ -177,6 +163,15 @@ export function VoiceStudioPage() {
 
   const handleCreateVoice = async () => {
     if (!activeBlob || !consent || isCreating) return;
+
+    if (!uploadedFile && recorder.status === 'stopped') {
+      const durationErr = validateVoiceSampleDuration(recorder.durationSeconds);
+      if (durationErr) {
+        setCreateError(durationErr);
+        return;
+      }
+    }
+
     setIsCreating(true);
     setCreateError(null);
     setCreateSuccess(null);
@@ -613,7 +608,7 @@ export function VoiceStudioPage() {
             {savedVoice ? 'Replace My Voice' : 'Create My Voice'}
           </h2>
           <p className="text-xs leading-relaxed text-ink-secondary">
-            Record or upload <strong>10–15 seconds</strong> of clean,
+            Record or upload <strong>{VOICE_CLONE_RECOMMENDED_RANGE}</strong> of clean,
             single-speaker audio. Supported formats: WebM, WAV, MP3, MP4, OGG,
             AAC (max 4 MB).
           </p>
