@@ -10,6 +10,7 @@ import analysisRoutes from './routes/analysis.routes.js';
 import translationRoutes from './routes/translation.routes.js';
 import resumeRoutes from './routes/resume.routes.js';
 import dictateRoutes from './routes/dictate.routes.js';
+import prismRoutes from './routes/prism.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
 
@@ -48,6 +49,7 @@ app.use('/api/analysis', analysisRoutes);
 app.use('/api/translation', translationRoutes);
 app.use('/api/resumes', resumeRoutes);
 app.use('/api/dictate', dictateRoutes);
+app.use('/api/prism', prismRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

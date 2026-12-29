@@ -71,6 +71,14 @@ export const env = {
   sarvamDictateTimeoutMs: Number(process.env.SARVAM_DICTATE_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_DICTATE_TIMEOUT_MS)
     : 45000,
+  sarvamPrismApiUrl:
+    process.env.SARVAM_PRISM_API_URL?.trim() ||
+    'https://api.sarvam.ai/v2/systemone',
+  sarvamPrismModel:
+    process.env.SARVAM_PRISM_MODEL?.trim() || 'sarvam-prism',
+  sarvamPrismTimeoutMs: Number(process.env.SARVAM_PRISM_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_PRISM_TIMEOUT_MS)
+    : 30000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
   jwtSecret: process.env.JWT_SECRET?.trim() || '',

@@ -114,6 +114,7 @@ model InterviewReport {
 
   session               InterviewSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   translations          ReportTranslation[]
+  prismDecision         PrismDecision?
 
   @@index([relevanceStatus, createdAt(sort: Desc)])
 }
@@ -132,6 +133,28 @@ model ReportTranslation {
 
   @@unique([reportId, targetLanguage, sourceHash])
   @@index([reportId, targetLanguage])
+}
+
+model PrismDecision {
+  id                       String          @id @default(uuid())
+  reportId                 String          @unique
+  model                    String          @default("sarvam-prism") @db.VarChar(64)
+  relevanceChoice          String          @db.VarChar(32)
+  relevanceConfidence      Float?
+  relevanceProbabilities   Json            @default("{}")
+  addressesQuestion        Json            @default("{}")
+  containsEvidence         Json            @default("{}")
+  containsExamples         Json            @default("{}")
+  specificityScore         Float?
+  specificityLevel         String?         @db.VarChar(32)
+  specificityProbabilities Json            @default("{}")
+  isLowConfidence          Boolean         @default(false)
+  needsReview              Boolean         @default(false)
+  rawAnswers               Json            @default("{}")
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+
+  report                   InterviewReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
 }
 
 model Resume {
