@@ -1,16 +1,91 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Volume2 } from 'lucide-react';
 import { synthesizeSpeechAudio } from '../../utils/audioApi';
+import { fetchCurrentVoice, speakWithClonedVoice } from '../../utils/voiceApi';
+import {
+  isBulbulLanguageEnabled,
+  isCloneLanguageSupported,
+} from '../../config/languages';
 import { cn } from '../../utils/cn';
+
+// Share a single in-flight fetch across all ListenButtons mounted on the same report page
+let cachedVoicePromise = null;
+const VOICE_CHANGED_EVENT = 'convolift:voice-changed';
+
+export const notifyVoiceChanged = () => {
+  cachedVoicePromise = null;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(VOICE_CHANGED_EVENT));
+  }
+};
+
+const loadSavedVoiceOnce = () => {
+  if (!cachedVoicePromise) {
+    cachedVoicePromise = fetchCurrentVoice().catch(() => null);
+  }
+  return cachedVoicePromise;
+};
+
+export const resolvePlaybackState = ({
+  language = 'en-IN',
+  hasSavedVoice = false,
+  requestedMode = 'bulbul',
+}) => {
+  const bulbulSupported = isBulbulLanguageEnabled(language);
+  const cloneSupported = Boolean(hasSavedVoice) && isCloneLanguageSupported(language);
+  const anyVoiceSupported = bulbulSupported || cloneSupported;
+
+  let effectiveMode = 'none';
+  let notice = null;
+
+  if (bulbulSupported && cloneSupported) {
+    effectiveMode = requestedMode === 'cloned' ? 'cloned' : 'bulbul';
+  } else if (bulbulSupported && !cloneSupported) {
+    effectiveMode = 'bulbul';
+    if (hasSavedVoice) {
+      notice = `My Voice does not support ${language}; using Standard Voice.`;
+    }
+  } else if (!bulbulSupported && cloneSupported) {
+    effectiveMode = 'cloned';
+    notice = `Standard Voice is not yet enabled for ${language}; using My Voice.`;
+  } else {
+    effectiveMode = 'none';
+    notice = `Neither Standard Voice nor My Voice supports ${language}.`;
+  }
+
+  return {
+    bulbulSupported,
+    cloneSupported,
+    anyVoiceSupported,
+    effectiveMode,
+    showSelector: bulbulSupported && cloneSupported,
+    notice,
+  };
+};
 
 export function ListenButton({ text, language = 'en-IN', className }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState(null);
+  const [savedVoice, setSavedVoice] = useState(null);
+  const [voiceMode, setVoiceMode] = useState('bulbul'); // 'bulbul' | 'cloned'
 
   const audioRef = useRef(null);
   const objectUrlRef = useRef(null);
-  const lastTextRef = useRef(null);
+  const lastKeyRef = useRef(null);
+
+  const {
+    bulbulSupported,
+    cloneSupported,
+    anyVoiceSupported,
+    effectiveMode,
+    showSelector,
+    notice,
+  } = resolvePlaybackState({
+    language,
+    hasSavedVoice: Boolean(savedVoice),
+    requestedMode: voiceMode,
+  });
 
   const cleanupAudio = () => {
     if (audioRef.current) {
@@ -28,22 +103,36 @@ export function ListenButton({ text, language = 'en-IN', className }) {
   };
 
   useEffect(() => {
+    let active = true;
+    const sync = () => {
+      loadSavedVoiceOnce().then((voice) => {
+        if (!active) return;
+        setSavedVoice(voice || null);
+        if (!voice) {
+          setVoiceMode('bulbul');
+        }
+      });
+    };
+    sync();
+    window.addEventListener(VOICE_CHANGED_EVENT, sync);
     return () => {
+      active = false;
+      window.removeEventListener(VOICE_CHANGED_EVENT, sync);
       cleanupAudio();
     };
   }, []);
 
   useEffect(() => {
-    const key = `${language}::${text}`;
-    if (lastTextRef.current && lastTextRef.current !== key) {
+    const key = `${effectiveMode}::${language}::${text}`;
+    if (lastKeyRef.current && lastKeyRef.current !== key) {
       cleanupAudio();
       setError(null);
     }
-    lastTextRef.current = key;
-  }, [text, language]);
+    lastKeyRef.current = key;
+  }, [effectiveMode, text, language]);
 
   const handleClick = async () => {
-    if (isLoading || !text?.trim()) return;
+    if (isLoading || !text?.trim() || effectiveMode === 'none') return;
 
     if (audioRef.current) {
       if (isPlaying) {
@@ -62,7 +151,11 @@ export function ListenButton({ text, language = 'en-IN', className }) {
     setError(null);
 
     try {
-      const blob = await synthesizeSpeechAudio({ text, language });
+      const blob =
+        effectiveMode === 'cloned'
+          ? await speakWithClonedVoice({ text: text.trim().slice(0, 1000), language })
+          : await synthesizeSpeechAudio({ text, language });
+
       const url = URL.createObjectURL(blob);
       objectUrlRef.current = url;
 
@@ -75,7 +168,12 @@ export function ListenButton({ text, language = 'en-IN', className }) {
       await audio.play();
     } catch (err) {
       cleanupAudio();
-      setError(err?.message || 'Could not generate speech.');
+      setError(
+        err?.message ||
+          (effectiveMode === 'cloned'
+            ? 'Could not generate cloned speech. Try Standard Bulbul voice.'
+            : 'Could not generate speech.')
+      );
     } finally {
       setIsLoading(false);
     }
@@ -83,29 +181,50 @@ export function ListenButton({ text, language = 'en-IN', className }) {
 
   return (
     <div className={cn('inline-flex flex-col items-start gap-1', className)}>
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={isLoading || !text?.trim()}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-          isPlaying
-            ? 'border-accent-border bg-accent-soft text-accent'
-            : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-          isLoading && 'cursor-not-allowed opacity-70'
+      <div className="inline-flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={isLoading || !text?.trim() || !anyVoiceSupported}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            isPlaying
+              ? 'border-accent-border bg-accent-soft text-accent'
+              : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+            (isLoading || !anyVoiceSupported) && 'cursor-not-allowed opacity-70'
+          )}
+          aria-label={isPlaying ? 'Pause speech' : 'Listen to suggested sentence'}
+        >
+          {isLoading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+          ) : isPlaying ? (
+            <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
+          ) : (
+            <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+          )}
+          <span>{isLoading ? 'Loading…' : isPlaying ? 'Pause' : 'Listen'}</span>
+        </button>
+
+        {showSelector && (
+          <select
+            aria-label="Playback voice source"
+            value={effectiveMode}
+            onChange={(e) => setVoiceMode(e.target.value)}
+            disabled={isLoading}
+            className="rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium text-ink-secondary focus:border-accent focus:outline-none disabled:opacity-60"
+          >
+            <option value="bulbul">Standard Voice</option>
+            <option value="cloned">My Voice</option>
+          </select>
         )}
-        aria-label={isPlaying ? 'Pause speech' : 'Listen to suggested sentence'}
-      >
-        {isLoading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
-        ) : isPlaying ? (
-          <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
-        ) : (
-          <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-        )}
-        <span>{isLoading ? 'Loading…' : isPlaying ? 'Pause' : 'Listen'}</span>
-      </button>
+      </div>
+
+      {notice && (
+        <span className="max-w-full text-[11px] leading-snug text-ink-muted wrap-anywhere">
+          {notice}
+        </span>
+      )}
 
       {error && (
         <span className="max-w-full text-[11px] leading-snug text-warning wrap-anywhere" role="alert">
