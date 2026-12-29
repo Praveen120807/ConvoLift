@@ -9,11 +9,14 @@ import {
   createTestAssessment,
   finalizeTestAssessment,
   getOwnedTestAssessment,
+  getTestAnalyticsForUser,
   listTestAssessmentsForUser,
   recordAnswerAndNextTurn,
   saveOpeningTurnForAssessment,
   validateCreateTestInput,
 } from '../services/testAssessment.service.js';
+import { getCommunicationIntelligenceForUser } from '../services/communicationIntelligence.service.js';
+import { getAchievementsAndStreaksForUser } from '../services/achievements.service.js';
 
 export const createTest = async (req, res, next) => {
   try {
@@ -37,6 +40,50 @@ export const listTests = async (req, res, next) => {
     res.status(200).json({
       success: true,
       ...result,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getTestAnalytics = async (req, res, next) => {
+  try {
+    const analytics = await getTestAnalyticsForUser(req.user.id);
+    res.status(200).json({
+      success: true,
+      analytics,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getTestIntelligence = async (req, res, next) => {
+  try {
+    const language = req.query.language ? String(req.query.language) : 'all';
+    const includeAi = req.query.includeAi !== 'false';
+    const intelligence = await getCommunicationIntelligenceForUser(req.user.id, {
+      language,
+      includeAi,
+    });
+    res.status(200).json({
+      success: true,
+      intelligence,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getUserAchievements = async (req, res, next) => {
+  try {
+    const timeZone = req.query.tz ? String(req.query.tz) : 'UTC';
+    const achievements = await getAchievementsAndStreaksForUser(req.user.id, {
+      timeZone,
+    });
+    res.status(200).json({
+      success: true,
+      achievements,
     });
   } catch (err) {
     next(err);

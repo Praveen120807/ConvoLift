@@ -35,6 +35,47 @@ export const listTestAssessments = async () => {
   return res.json();
 };
 
+export const fetchTestAnalytics = async () => {
+  const res = await fetch(API_ENDPOINTS.testAssessments.analytics, {
+    method: 'GET',
+    headers: getAuthHeaders({ Accept: 'application/json' }),
+  });
+  if (!res.ok) throw await parseJsonError(res, 'Could not load Test analytics.');
+  const data = await res.json();
+  return data.analytics;
+};
+
+export const fetchCommunicationIntelligence = async (language = 'all') => {
+  const res = await fetch(API_ENDPOINTS.testAssessments.intelligence(language), {
+    method: 'GET',
+    headers: getAuthHeaders({ Accept: 'application/json' }),
+  });
+  if (!res.ok)
+    throw await parseJsonError(
+      res,
+      'Could not load Communication Intelligence.'
+    );
+  const data = await res.json();
+  return data.intelligence;
+};
+
+export const fetchAchievementsAndStreaks = async () => {
+  let tz = 'UTC';
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    tz = 'UTC';
+  }
+  const res = await fetch(API_ENDPOINTS.testAssessments.achievements(tz), {
+    method: 'GET',
+    headers: getAuthHeaders({ Accept: 'application/json' }),
+  });
+  if (!res.ok)
+    throw await parseJsonError(res, 'Could not load achievements and streaks.');
+  const data = await res.json();
+  return data.achievements;
+};
+
 export const getTestAssessment = async (id) => {
   const res = await fetch(API_ENDPOINTS.testAssessments.byId(id), {
     method: 'GET',

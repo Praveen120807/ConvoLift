@@ -6,6 +6,9 @@ import {
   completeTest,
   createTest,
   getTest,
+  getTestAnalytics,
+  getTestIntelligence,
+  getUserAchievements,
   listTests,
   startTest,
   submitTestAnswer,
@@ -16,6 +19,9 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/', listTests);
+router.get('/analytics', getTestAnalytics);
+router.get('/intelligence', getTestIntelligence);
+router.get('/achievements', getUserAchievements);
 router.post('/', createTest);
 router.get('/:assessmentId', getTest);
 router.post('/:assessmentId/start', aiRateLimiter, startTest);

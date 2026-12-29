@@ -56,6 +56,7 @@ model User {
   resumes         Resume[]
   clonedVoice     ClonedVoice?
   testAssessments TestAssessment[]
+  achievements    UserAchievement[]
 }
 
 model InterviewSession {
@@ -315,4 +316,18 @@ model TestTurn {
 
   @@unique([assessmentId, turnIndex])
   @@index([assessmentId, createdAt])
+}
+
+model UserAchievement {
+  id             String   @id @default(uuid())
+  userId         String
+  achievementKey String   @db.VarChar(64)
+  category       String   @db.VarChar(32)
+  unlockedAt     DateTime @default(now())
+  metadata       Json     @default("{}")
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementKey])
+  @@index([userId, unlockedAt(sort: Desc)])
 }

@@ -54,6 +54,11 @@ export const API_ENDPOINTS = {
   },
   testAssessments: {
     list: `${API_BASE_URL}/api/test-assessments`,
+    analytics: `${API_BASE_URL}/api/test-assessments/analytics`,
+    intelligence: (language = 'all') =>
+      `${API_BASE_URL}/api/test-assessments/intelligence?language=${encodeURIComponent(language)}`,
+    achievements: (tz = 'UTC') =>
+      `${API_BASE_URL}/api/test-assessments/achievements?tz=${encodeURIComponent(tz)}`,
     create: `${API_BASE_URL}/api/test-assessments`,
     byId: (id) => `${API_BASE_URL}/api/test-assessments/${encodeURIComponent(id)}`,
     start: (id) => `${API_BASE_URL}/api/test-assessments/${encodeURIComponent(id)}/start`,
