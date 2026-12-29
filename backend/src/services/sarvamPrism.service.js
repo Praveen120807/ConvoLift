@@ -72,13 +72,15 @@ const normalizeNoul = (answer) => {
     : {};
 
   const yesProb =
-    typeof probs.yes === 'number'
-      ? probs.yes
-      : typeof probs.true === 'number'
-        ? probs.true
-        : typeof answer.probability === 'number'
-          ? answer.probability
-          : null;
+    typeof answer.noul === 'number' && Number.isFinite(answer.noul)
+      ? answer.noul
+      : typeof probs.yes === 'number'
+        ? probs.yes
+        : typeof probs.true === 'number'
+          ? probs.true
+          : typeof answer.probability === 'number'
+            ? answer.probability
+            : null;
 
   const noProb =
     typeof probs.no === 'number'
