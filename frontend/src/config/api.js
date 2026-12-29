@@ -26,4 +26,9 @@ export const API_ENDPOINTS = {
     remove: (resumeId) =>
       `${API_BASE_URL}/api/resumes/${encodeURIComponent(resumeId)}`,
   },
+  dictate: {
+    refine: `${API_BASE_URL}/api/dictate/refine`,
+    bySession: (sessionId) =>
+      `${API_BASE_URL}/api/dictate/${encodeURIComponent(sessionId)}`,
+  },
 };

@@ -14,6 +14,7 @@ import { Button } from '../components/Button';
 import { StatusBadge } from '../components/StatusBadge';
 import { ReportSummary } from '../components/report/ReportSummary';
 import { TranscriptSection } from '../components/report/TranscriptSection';
+import { RefineTranscriptSection } from '../components/report/RefineTranscriptSection';
 import { GrammarSection } from '../components/report/GrammarSection';
 import { VocabularySection } from '../components/report/VocabularySection';
 import { FillerWordsSection } from '../components/report/FillerWordsSection';
@@ -397,6 +398,16 @@ export function ReportPage() {
         transcript={report.transcript}
         liveTranscription={report.liveTranscription}
       />
+
+      {/* Optional Sarvam Dictate Refinement (never replaces Saaras transcript for evaluation) */}
+      {report.liveTranscription && (
+        <RefineTranscriptSection
+          sessionId={requestedSessionId}
+          originalSaarasTranscript={report.liveTranscription.transcript}
+          languageCode={report.liveTranscription.languageCode}
+          sessionAudioBlob={sessionAudio?.audioBlob || null}
+        />
+      )}
 
       {/* Progressive Analysis Loading Banner (shows while Sarvam 105B runs after Saaras) */}
       {report.liveTranscription && !liveAnalysis && isRetryingAnalysis && (
