@@ -59,6 +59,12 @@ export const env = {
   sarvamTtsTimeoutMs: Number(process.env.SARVAM_TTS_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_TTS_TIMEOUT_MS)
     : 45000,
+  sarvamDocAiBaseUrl:
+    process.env.SARVAM_DOC_AI_BASE_URL?.trim().replace(/\/+$/, '') ||
+    'https://api.sarvam.ai/doc-ai/v1',
+  sarvamDocAiTimeoutMs: Number(process.env.SARVAM_DOC_AI_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_DOC_AI_TIMEOUT_MS)
+    : 45000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
   jwtSecret: process.env.JWT_SECRET?.trim() || '',

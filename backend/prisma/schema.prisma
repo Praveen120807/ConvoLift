@@ -30,6 +30,12 @@ enum RelevanceStatus {
   INSUFFICIENT_INFORMATION
 }
 
+enum ResumeStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model User {
   id           String             @id @default(uuid())
   email        String?            @unique
@@ -39,6 +45,7 @@ model User {
   updatedAt    DateTime           @updatedAt
 
   sessions     InterviewSession[]
+  resumes      Resume[]
 }
 
 model InterviewSession {
@@ -124,4 +131,35 @@ model ReportTranslation {
 
   @@unique([reportId, targetLanguage, sourceHash])
   @@index([reportId, targetLanguage])
+}
+
+model Resume {
+  id                    String       @id @default(uuid())
+  userId                String
+  fileName              String       @db.VarChar(255)
+  fileSize              Int
+  mimeType              String       @default("application/pdf") @db.VarChar(64)
+  sarvamJobId           String?      @db.VarChar(128)
+  status                ResumeStatus @default(PROCESSING)
+  errorMessage          String?
+
+  candidateName         String?      @db.VarChar(255)
+  education             Json         @default("[]")
+  technicalSkills       String[]     @default([])
+  programmingLanguages  String[]     @default([])
+  projects              Json         @default("[]")
+  internships           Json         @default("[]")
+  experience            Json         @default("[]")
+  certifications        String[]     @default([])
+  rawSummary            String?
+
+  jobDescription        String?
+  personalizedQuestions Json         @default("{}")
+
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
 }

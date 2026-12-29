@@ -8,6 +8,7 @@ import sessionRoutes from './routes/session.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import analysisRoutes from './routes/analysis.routes.js';
 import translationRoutes from './routes/translation.routes.js';
+import resumeRoutes from './routes/resume.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
 
@@ -28,7 +29,7 @@ app.use(
       }
       callback(null, false);
     },
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
     maxAge: 3600,
   })
@@ -44,6 +45,7 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/analysis', analysisRoutes);
 app.use('/api/translation', translationRoutes);
+app.use('/api/resumes', resumeRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
