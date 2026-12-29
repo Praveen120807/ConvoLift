@@ -16,4 +16,14 @@ export const API_ENDPOINTS = {
   speakAudio: `${API_BASE_URL}/api/audio/speak`,
   analyzeAnswer: `${API_BASE_URL}/api/analysis/analyze`,
   translateFeedback: `${API_BASE_URL}/api/translation/translate-feedback`,
+  resumes: {
+    current: `${API_BASE_URL}/api/resumes/current`,
+    upload: `${API_BASE_URL}/api/resumes/upload`,
+    status: (resumeId) =>
+      `${API_BASE_URL}/api/resumes/${encodeURIComponent(resumeId)}/status`,
+    questions: (resumeId) =>
+      `${API_BASE_URL}/api/resumes/${encodeURIComponent(resumeId)}/questions`,
+    remove: (resumeId) =>
+      `${API_BASE_URL}/api/resumes/${encodeURIComponent(resumeId)}`,
+  },
 };
