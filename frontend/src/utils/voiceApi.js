@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/api';
+import { validateSpeakableText } from './speechText';
 
 const TOKEN_STORAGE_KEY = 'convolift_auth_token';
 
@@ -108,13 +109,18 @@ export const createClonedVoice = async ({
 };
 
 export const speakWithClonedVoice = async ({ text, language = 'en-IN' }) => {
+  const check = validateSpeakableText(text, { maxLength: 1000 });
+  if (!check.valid) {
+    throw new Error(check.reason || 'No speakable text available.');
+  }
+
   const response = await fetch(API_ENDPOINTS.voices.speak, {
     method: 'POST',
     headers: getAuthHeaders({
       'Content-Type': 'application/json',
       Accept: 'audio/wav, application/json',
     }),
-    body: JSON.stringify({ text, language }),
+    body: JSON.stringify({ text: check.text, language }),
   });
   if (!response.ok) {
     throw await parseJsonError(

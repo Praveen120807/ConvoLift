@@ -1,4 +1,5 @@
 import { API_BASE_URL, API_ENDPOINTS } from '../config/api';
+import { validateSpeakableText } from './speechText';
 
 const TOKEN_STORAGE_KEY = 'convolift_auth_token';
 export const UNAUTHORIZED_EVENT = 'convolift:unauthorized';
@@ -322,8 +323,9 @@ export async function transcribeAudioRecording({
 }
 
 export async function synthesizeSpeechAudio({ text, language = 'en-IN' }) {
-  if (!text || typeof text !== 'string' || text.trim().length === 0) {
-    throw new Error('No text available to convert to speech.');
+  const check = validateSpeakableText(text, { maxLength: 2500 });
+  if (!check.valid) {
+    throw new Error(check.reason || 'No speakable text available.');
   }
 
   const response = await authFetch(API_ENDPOINTS.speakAudio, {
@@ -332,7 +334,7 @@ export async function synthesizeSpeechAudio({ text, language = 'en-IN' }) {
       'Content-Type': 'application/json',
       Accept: 'audio/wav, application/json',
     },
-    body: JSON.stringify({ text: text.trim(), language }),
+    body: JSON.stringify({ text: check.text, language }),
   });
 
   if (!response.ok) {

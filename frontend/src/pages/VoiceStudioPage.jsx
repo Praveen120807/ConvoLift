@@ -28,6 +28,7 @@ import {
   speakWithClonedVoice,
 } from '../utils/voiceApi';
 import { formatDuration, formatShortDate } from '../utils/formatters';
+import { validateSpeakableText } from '../utils/speechText';
 import { cn } from '../utils/cn';
 import {
   ALLOWED_VOICE_AUDIO_MIME_TYPES as ALLOWED_MIME_TYPES,
@@ -45,6 +46,7 @@ export function VoiceStudioPage() {
   const generatedUrlRef = useRef(null);
   const previewUrlRef = useRef(null);
   const previewAudioRef = useRef(null);
+  const generatingRef = useRef(false);
 
   const [savedVoice, setSavedVoice] = useState(null);
   const [isLoadingVoice, setIsLoadingVoice] = useState(true);
@@ -245,13 +247,14 @@ export function VoiceStudioPage() {
   };
 
   const handleGenerateSpeech = async () => {
-    const trimmed = speechText.trim();
-    if (!trimmed || isGenerating) return;
-    if (trimmed.length > maxChars) {
-      setGenError(`Text must not exceed ${maxChars} characters for this voice.`);
+    if (generatingRef.current || isGenerating) return;
+    const check = validateSpeakableText(speechText, { maxLength: maxChars });
+    if (!check.valid) {
+      setGenError(check.reason || 'Please enter speakable interview text.');
       return;
     }
 
+    generatingRef.current = true;
     setIsGenerating(true);
     setGenError(null);
     cleanupGenerated();
@@ -259,8 +262,8 @@ export function VoiceStudioPage() {
     try {
       const blob =
         selectedMode === 'cloned'
-          ? await speakWithClonedVoice({ text: trimmed, language: speechLang })
-          : await synthesizeSpeechAudio({ text: trimmed, language: speechLang });
+          ? await speakWithClonedVoice({ text: check.text, language: speechLang })
+          : await synthesizeSpeechAudio({ text: check.text, language: speechLang });
 
       const url = URL.createObjectURL(blob);
       generatedUrlRef.current = url;
@@ -270,6 +273,7 @@ export function VoiceStudioPage() {
         err?.message || 'Could not generate speech. Please try again.'
       );
     } finally {
+      generatingRef.current = false;
       setIsGenerating(false);
     }
   };

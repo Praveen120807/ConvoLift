@@ -6,6 +6,7 @@ import {
   isBulbulLanguageEnabled,
   isCloneLanguageSupported,
 } from '../../config/languages';
+import { validateSpeakableText } from '../../utils/speechText';
 import { cn } from '../../utils/cn';
 
 // Share a single in-flight fetch across all ListenButtons mounted on the same report page
@@ -73,6 +74,7 @@ export function ListenButton({ text, language = 'en-IN', className }) {
   const audioRef = useRef(null);
   const objectUrlRef = useRef(null);
   const lastKeyRef = useRef(null);
+  const inFlightRef = useRef(false);
 
   const {
     bulbulSupported,
@@ -86,6 +88,11 @@ export function ListenButton({ text, language = 'en-IN', className }) {
     hasSavedVoice: Boolean(savedVoice),
     requestedMode: voiceMode,
   });
+
+  const textCheck = validateSpeakableText(text, {
+    maxLength: effectiveMode === 'cloned' ? 1000 : 2500,
+  });
+  const canSpeak = anyVoiceSupported && textCheck.valid;
 
   const cleanupAudio = () => {
     if (audioRef.current) {
@@ -132,7 +139,9 @@ export function ListenButton({ text, language = 'en-IN', className }) {
   }, [effectiveMode, text, language]);
 
   const handleClick = async () => {
-    if (isLoading || !text?.trim() || effectiveMode === 'none') return;
+    if (inFlightRef.current || isLoading || !canSpeak || effectiveMode === 'none') {
+      return;
+    }
 
     if (audioRef.current) {
       if (isPlaying) {
@@ -147,14 +156,15 @@ export function ListenButton({ text, language = 'en-IN', className }) {
       return;
     }
 
+    inFlightRef.current = true;
     setIsLoading(true);
     setError(null);
 
     try {
       const blob =
         effectiveMode === 'cloned'
-          ? await speakWithClonedVoice({ text: text.trim().slice(0, 1000), language })
-          : await synthesizeSpeechAudio({ text, language });
+          ? await speakWithClonedVoice({ text: textCheck.text, language })
+          : await synthesizeSpeechAudio({ text: textCheck.text, language });
 
       const url = URL.createObjectURL(blob);
       objectUrlRef.current = url;
@@ -175,6 +185,7 @@ export function ListenButton({ text, language = 'en-IN', className }) {
             : 'Could not generate speech.')
       );
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
   };
@@ -185,14 +196,14 @@ export function ListenButton({ text, language = 'en-IN', className }) {
         <button
           type="button"
           onClick={handleClick}
-          disabled={isLoading || !text?.trim() || !anyVoiceSupported}
+          disabled={isLoading || !canSpeak}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             isPlaying
               ? 'border-accent-border bg-accent-soft text-accent'
               : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-            (isLoading || !anyVoiceSupported) && 'cursor-not-allowed opacity-70'
+            (isLoading || !canSpeak) && 'cursor-not-allowed opacity-70'
           )}
           aria-label={isPlaying ? 'Pause speech' : 'Listen to suggested sentence'}
         >
@@ -219,6 +230,12 @@ export function ListenButton({ text, language = 'en-IN', className }) {
           </select>
         )}
       </div>
+
+      {anyVoiceSupported && !textCheck.valid && (
+        <span className="max-w-full text-[11px] leading-snug text-ink-muted wrap-anywhere">
+          {textCheck.reason}
+        </span>
+      )}
 
       {notice && (
         <span className="max-w-full text-[11px] leading-snug text-ink-muted wrap-anywhere">
