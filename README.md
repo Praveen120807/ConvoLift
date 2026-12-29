@@ -25,7 +25,9 @@ ConvoLift is an AI-powered English speaking and interview preparation platform b
 - **Semantic Skills Match (EmbeddingGemma 2):** Compares extracted resume skills against job-description requirements using cached unit-normalized `Float[]` embeddings in Neon PostgreSQL (matched, partially matched, missing requirements, and practice topics).
 - **Interview Question Generator (`/questions`):** Independent **GLM-5.3 Flash** engine with category, difficulty (`Beginner`, `Intermediate`, `Advanced`), technical domain, count, optional job description, optional resume personalization, follow-up questions, **Copy**, and **Start Interview** handoff to `/record`.
 - **Voice Studio (`/voice-studio`):** Unified workspace for **Standard AI Voice** (**Bulbul v4 Flash**, default) and optional **Personalized Voice** (**Sarvam Instant Voice Cloning Beta**). Includes reference recording or file upload, explicit consent checkbox, saved voice management, preview, inline delete confirmation, text-to-speech generator, audio player, and WAV download.
-- **Progress Tracking (`/progress`):** Persisted session history, observed issue counts, score trend visualizations, and clickable report hydration across refreshes.
+- **Progress Tracking (`/progress`):** Persisted session history, observed issue counts, score trend visualizations, clickable report hydration across refreshes, and **category-aware recurring mistake detection** across sessions (`NEEDS_PRACTICE`, `IMPROVING`, `RESOLVED`, `INSUFFICIENT_DATA`).
+- **Filler-Word Analysis:** Deterministic, context-aware extraction from verbatim Saaras transcripts (covering `um`, `uh`, `erm`, `ah`, `hmm`, `you know`, `i mean`, `basically`, `actually`, `literally`, `sort of`, `kind of`, and conversational `like`). Computes total count, per-word breakdown, filler rate, and transcript snippets directly in interview reports without inferring counts from audio duration.
+- **Recurring Mistake Detection (`GET /api/sessions/recurring-mistakes`):** Authenticated, user-scoped cross-session aggregation across grammar patterns, sentence construction, vocabulary issues, and repeated filler words. Compares improvement strictly within comparable interview categories (`Introduction`, `Technical`, `Behavioural`, `HR`).
 
 ---
 
@@ -87,7 +89,7 @@ All protected routes require `Authorization: Bearer <token>`.
 | --- | --- | --- | --- | --- |
 | Health | `GET /api/health` | No | No | Service health check |
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | `me` only | No | Account auth & profile |
-| Sessions | `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/:sessionId` | Yes | No | Owner-scoped session CRUD |
+| Sessions | `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/recurring-mistakes`, `GET /api/sessions/:sessionId` | Yes | No | Owner-scoped session CRUD & category-aware recurring mistakes |
 | Reports | `GET /api/reports/:sessionId` | Yes | No | Hydrate session, transcript & report |
 | Audio | `POST /api/audio/upload`, `/transcribe`, `/speak` | Yes | `transcribe`, `speak` | Validation, Saaras v4 STT, Bulbul v4 Flash TTS |
 | Analysis | `POST /api/analysis/analyze` | Yes | Yes | Sarvam 105B evaluation |
@@ -180,7 +182,8 @@ npm run build
 - **No post-refresh raw audio replay:** Audio binaries are intentionally not stored in PostgreSQL; playback after recording is live-session-only (`blob:` URL).
 - **Text-only evaluation:** Scores reflect linguistic evidence from transcripts only — not pronunciation, vocal tone, or body language.
 - **Single active cloned voice per user** (and Voice Cloning requires Sarvam beta account access).
-- **Pending refinements:** `sarvam-prism` `noul` field parsing adjustment (`answer.noul`), `embeddinggemma-2` similarity threshold recalibration, structured filler-word extraction, and cross-session recurring-mistake clustering.
+- **Heuristic filler & pattern detection:** Filler-word extraction uses deterministic whole-word and context filtering on verbatim transcripts rather than acoustic pause detection; recurring-mistake status tracking requires at least 2 distinct sessions and comparable category history (`INSUFFICIENT_DATA` otherwise).
+- **Production rollout note:** Local improvements (Prism `answer.noul` parsing, EmbeddingGemma `0.84 / 0.77` thresholds, filler-word extraction, category-aware recurring mistakes, and Voice Cloning `FormData`/envelope fixes) are verified in the release clone and awaiting final deployment verification.
 
 ---
 
