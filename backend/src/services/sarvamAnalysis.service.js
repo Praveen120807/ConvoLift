@@ -163,7 +163,35 @@ export const validateAnalyzeInput = (payload) => {
     category = canonical;
   }
 
-  return { category, question, transcript };
+  const rawSourceLanguage =
+    typeof payload.sourceLanguage === 'string' && payload.sourceLanguage.trim()
+      ? payload.sourceLanguage.trim()
+      : null;
+  const sourceLanguage =
+    rawSourceLanguage && rawSourceLanguage.toLowerCase() !== 'auto'
+      ? rawSourceLanguage
+      : null;
+
+  const rawEnglishTranslation =
+    typeof payload.englishTranslation === 'string' && payload.englishTranslation.trim()
+      ? payload.englishTranslation.trim()
+      : null;
+
+  if (rawEnglishTranslation && rawEnglishTranslation.length > MAX_TRANSCRIPT_LENGTH) {
+    throw createHttpError(
+      400,
+      'VALIDATION_ERROR',
+      `"englishTranslation" must not exceed ${MAX_TRANSCRIPT_LENGTH} characters.`
+    );
+  }
+
+  return {
+    category,
+    question,
+    transcript,
+    sourceLanguage,
+    englishTranslation: rawEnglishTranslation,
+  };
 };
 
 const isValidScore = (value) =>
@@ -387,7 +415,13 @@ export const validateAnalysisSchema = (rawContent) => {
 };
 
 export const analyzeTranscriptWithSarvam = async (
-  { category = 'Introduction', question, transcript },
+  {
+    category = 'Introduction',
+    question,
+    transcript,
+    sourceLanguage = null,
+    isTranslatedInput = false,
+  },
   fetchImpl = fetch
 ) => {
   const apiKey = env.sarvamApiKey;
@@ -400,6 +434,9 @@ export const analyzeTranscriptWithSarvam = async (
   }
 
   const criteria = CATEGORY_CRITERIA[category] || CATEGORY_CRITERIA.Introduction;
+  const translationNote = isTranslatedInput
+    ? `\n\nIMPORTANT TRANSLATION CONTEXT:\nThe text below is an English translation of a spoken answer originally delivered in ${sourceLanguage || 'an Indian language'}. Evaluate relevance, structure, completeness, and ideas fairly. Do NOT penalize minor translation artifacts or treat translated phrasing as verbatim English grammar mistakes. Never claim the translated text is the candidate's verbatim wording.`
+    : '';
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), env.sarvamAnalysisTimeoutMs);
@@ -419,7 +456,7 @@ export const analyzeTranscriptWithSarvam = async (
           { role: 'system', content: SYSTEM_PROMPT },
           {
             role: 'user',
-            content: `Interview Category: ${category}\nCategory Evaluation Criteria: ${criteria}\n\nInterview Question:\n${question}\n\nCandidate Transcript:\n${transcript}`,
+            content: `Interview Category: ${category}\nCategory Evaluation Criteria: ${criteria}${translationNote}\n\nInterview Question:\n${question}\n\n${isTranslatedInput ? 'Translated English Text (for evaluation reference)' : 'Candidate Transcript'}:\n${transcript}`,
           },
         ],
         temperature: 0.2,

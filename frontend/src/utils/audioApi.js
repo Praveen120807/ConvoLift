@@ -260,6 +260,7 @@ export async function transcribeAudioRecording({
   audioBlob,
   mimeType,
   sessionId = null,
+  languageCode = 'auto',
 }) {
   if (!audioBlob || audioBlob.size === 0) {
     throw new Error(
@@ -280,6 +281,9 @@ export async function transcribeAudioRecording({
   formData.append('audio', audioBlob, `recording.${extension}`);
   if (sessionId) {
     formData.append('sessionId', sessionId);
+  }
+  if (languageCode && languageCode !== 'auto') {
+    formData.append('languageCode', languageCode);
   }
 
   const response = await authFetch(API_ENDPOINTS.transcribeAudio, {
@@ -305,7 +309,15 @@ export async function transcribeAudioRecording({
     transcript: payload.transcript,
     provider: payload.provider || 'Sarvam Saaras v4',
     languageCode: payload.languageCode || null,
+    requestedLanguageCode: payload.requestedLanguageCode || null,
+    detectedLanguageMode: payload.detectedLanguageMode || 'auto',
     requestId: payload.requestId || null,
+    englishTranslation: payload.englishTranslation || null,
+    translationSourceLanguage: payload.translationSourceLanguage || null,
+    translationTargetLanguage: payload.translationTargetLanguage || null,
+    translationProvider: payload.translationProvider || null,
+    translationError: payload.translationError || null,
+    isTranslationForEvaluation: Boolean(payload.isTranslationForEvaluation),
   };
 }
 
@@ -343,6 +355,8 @@ export async function analyzeInterviewAnswer({
   category,
   question,
   transcript,
+  sourceLanguage = null,
+  englishTranslation = null,
 }) {
   if (!question || !question.trim()) {
     throw new Error('An interview question is required for analysis.');
@@ -360,6 +374,8 @@ export async function analyzeInterviewAnswer({
     body: JSON.stringify({
       ...(sessionId ? { sessionId } : {}),
       ...(category ? { category: category.trim() } : {}),
+      ...(sourceLanguage ? { sourceLanguage: sourceLanguage.trim() } : {}),
+      ...(englishTranslation ? { englishTranslation: englishTranslation.trim() } : {}),
       question: question.trim(),
       transcript: transcript.trim(),
     }),

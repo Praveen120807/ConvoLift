@@ -141,6 +141,8 @@ export function ReportPage() {
       category: report.category,
       question: report.question,
       transcript,
+      sourceLanguage: report?.liveTranscription?.languageCode || null,
+      englishTranslation: report?.liveTranscription?.englishTranslation || null,
     })
       .then((result) => {
         updateLatestAnalysis(result, null);
@@ -313,6 +315,8 @@ export function ReportPage() {
         category: report.category,
         question: report.question,
         transcript: report.liveTranscription.transcript,
+        sourceLanguage: report.liveTranscription?.languageCode || null,
+        englishTranslation: report.liveTranscription?.englishTranslation || null,
       });
       updateLatestAnalysis(result, null);
     } catch (err) {
