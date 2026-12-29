@@ -16,6 +16,8 @@ export const API_ENDPOINTS = {
   speakAudio: `${API_BASE_URL}/api/audio/speak`,
   analyzeAnswer: `${API_BASE_URL}/api/analysis/analyze`,
   translateFeedback: `${API_BASE_URL}/api/translation/translate-feedback`,
+  translateFormal: `${API_BASE_URL}/api/translation/translate-formal`,
+  formalLanguages: `${API_BASE_URL}/api/translation/formal-languages`,
   resumes: {
     current: `${API_BASE_URL}/api/resumes/current`,
     upload: `${API_BASE_URL}/api/resumes/upload`,

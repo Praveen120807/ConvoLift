@@ -26,6 +26,10 @@ import {
   analyzeInterviewAnswer,
   translateFeedbackBatch,
 } from '../utils/audioApi';
+import {
+  FORMAL_LANGUAGES,
+  translateFormalBatch,
+} from '../utils/formalTranslateApi';
 import { cn } from '../utils/cn';
 
 const FEEDBACK_LANGUAGES = [
@@ -54,6 +58,7 @@ export function ReportPage() {
     updateLatestAnalysis,
   } = useSession();
 
+  const [translationProvider, setTranslationProvider] = useState('mayura');
   const [targetLanguage, setTargetLanguage] = useState('en-IN');
   const [translationCache, setTranslationCache] = useState({});
   const [isTranslating, setIsTranslating] = useState(false);
@@ -217,13 +222,23 @@ export function ReportPage() {
     };
   }, [isNonScorable, liveAnalysis, relevance?.reason, report]);
 
+  const cacheKeyFor = (provider, lang) => `${provider}::${lang}`;
+
   const activeTranslations = useMemo(() => {
     if (targetLanguage === 'en-IN') return {};
-    return translationCache[targetLanguage] || {};
-  }, [targetLanguage, translationCache]);
+    return translationCache[cacheKeyFor(translationProvider, targetLanguage)] || {};
+  }, [targetLanguage, translationCache, translationProvider]);
 
-  const handleLanguageChange = async (nextLang) => {
-    if (nextLang === targetLanguage || translatingRef.current) return;
+  const handleLanguageChange = async (
+    nextLang,
+    nextProvider = translationProvider
+  ) => {
+    if (translatingRef.current) return;
+    if (nextLang === targetLanguage && nextProvider === translationProvider) {
+      return;
+    }
+
+    setTranslationProvider(nextProvider);
     setTargetLanguage(nextLang);
     setTranslationError(null);
 
@@ -241,7 +256,8 @@ export function ReportPage() {
       )
     );
 
-    const existing = translationCache[nextLang] || {};
+    const key = cacheKeyFor(nextProvider, nextLang);
+    const existing = translationCache[key] || {};
     const missing = uniqueTexts.filter((text) => !existing[text]);
     if (missing.length === 0) return;
 
@@ -249,16 +265,23 @@ export function ReportPage() {
     setIsTranslating(true);
 
     try {
-      const translatedMap = await translateFeedbackBatch({
-        texts: missing,
-        targetLanguage: nextLang,
-        reportId: report?.id || null,
-      });
+      const translatedMap =
+        nextProvider === 'formal'
+          ? await translateFormalBatch({
+              texts: missing,
+              targetLanguage: nextLang,
+              reportId: report?.id || null,
+            })
+          : await translateFeedbackBatch({
+              texts: missing,
+              targetLanguage: nextLang,
+              reportId: report?.id || null,
+            });
 
       setTranslationCache((prev) => ({
         ...prev,
-        [nextLang]: {
-          ...(prev[nextLang] || {}),
+        [key]: {
+          ...(prev[key] || {}),
           ...translatedMap,
         },
       }));
@@ -486,40 +509,101 @@ export function ReportPage() {
       {/* Context & Relevance Card (all live evaluations) */}
       {liveAnalysis && relevance && (
         <section className="space-y-4">
-          {/* Explanation Language Bar (Mayura v1) */}
-          <Card
-            padding="md"
-            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-center gap-2 text-xs text-ink-secondary">
-              <Languages className="h-4 w-4 text-accent" strokeWidth={1.75} />
-              <span className="font-medium text-ink">Explanation language:</span>
-              {isTranslating && (
-                <span className="inline-flex items-center gap-1 text-accent">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Translating with Mayura…
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {FEEDBACK_LANGUAGES.map((lang) => (
+          {/* Explanation Language Bar (Mayura v1 Conversational + Sarvam Translate v1 Formal) */}
+          <Card padding="md" className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                <Languages className="h-4 w-4 text-accent" strokeWidth={1.75} />
+                <span className="font-medium text-ink">Explanation language:</span>
+                {isTranslating && (
+                  <span className="inline-flex items-center gap-1 text-accent">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Translating with{' '}
+                    {translationProvider === 'formal'
+                      ? 'Sarvam Translate v1'
+                      : 'Mayura v1'}
+                    …
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
                 <button
-                  key={lang.code}
                   type="button"
                   disabled={isTranslating}
-                  onClick={() => handleLanguageChange(lang.code)}
+                  onClick={() => {
+                    const allowed = ['en-IN', 'te-IN', 'hi-IN'].includes(targetLanguage)
+                      ? targetLanguage
+                      : 'en-IN';
+                    handleLanguageChange(allowed, 'mayura');
+                  }}
                   className={cn(
-                    'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
-                    targetLanguage === lang.code
+                    'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    translationProvider === 'mayura'
                       ? 'border-accent-border bg-accent-soft text-accent'
-                      : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-                    isTranslating && 'cursor-not-allowed opacity-70'
+                      : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle'
                   )}
                 >
-                  {lang.label}
+                  Mayura · Conversational
                 </button>
-              ))}
+                <button
+                  type="button"
+                  disabled={isTranslating}
+                  onClick={() => handleLanguageChange(targetLanguage, 'formal')}
+                  className={cn(
+                    'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    translationProvider === 'formal'
+                      ? 'border-accent-border bg-accent-soft text-accent'
+                      : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle'
+                  )}
+                >
+                  Sarvam Translate · Formal (22)
+                </button>
+              </div>
             </div>
+
+            {translationProvider === 'mayura' ? (
+              <div className="flex flex-wrap gap-1.5">
+                {FEEDBACK_LANGUAGES.map((lang) => (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    disabled={isTranslating}
+                    onClick={() => handleLanguageChange(lang.code, 'mayura')}
+                    className={cn(
+                      'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
+                      targetLanguage === lang.code
+                        ? 'border-accent-border bg-accent-soft text-accent'
+                        : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                      isTranslating && 'cursor-not-allowed opacity-70'
+                    )}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Select formal translation language"
+                  value={targetLanguage}
+                  disabled={isTranslating}
+                  onChange={(e) => handleLanguageChange(e.target.value, 'formal')}
+                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+                >
+                  <option value="en-IN">English (Original)</option>
+                  {FORMAL_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName} ({lang.name})
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-ink-muted">
+                  Uses <code className="text-[10px]">sarvam-translate:v1</code>{' '}
+                  (formal mode, 22 scheduled Indian languages).
+                </span>
+              </div>
+            )}
           </Card>
 
           {translationError && (
