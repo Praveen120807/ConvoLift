@@ -12,7 +12,15 @@ export const MAX_TTS_CHARS = 2500;
 export const DEFAULT_SPEAKERS_BY_LANGUAGE = {
   'en-IN': 'simran_en_customer',
   'hi-IN': 'kavya_hi_conversational',
-  'te-IN': 'simran_en_customer',
+  'te-IN': 'kavitha_te_narration',
+  'ta-IN': 'gokul_ta_narration',
+  'kn-IN': 'chaitra_kn_narration',
+  'ml-IN': 'sreejith_ml_customer',
+  'bn-IN': 'roopa_bn_conversational',
+  'gu-IN': 'pooja_gu_conversational',
+  'mr-IN': 'ishita_mr_conversational',
+  'pa-IN': 'anand_pa_customer',
+  'od-IN': 'ipsita_or_customer',
 };
 
 export const SUPPORTED_TTS_LANGUAGES = new Set(BULBUL_ENABLED_LANGUAGE_CODES);

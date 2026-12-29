@@ -1,7 +1,19 @@
 import { env } from '../config/env.js';
 import { createHttpError } from '../utils/validation.util.js';
 
-export const TEST_LANGUAGES = ['en-IN', 'te-IN', 'hi-IN'];
+export const TEST_LANGUAGES = [
+  'en-IN',
+  'hi-IN',
+  'te-IN',
+  'ta-IN',
+  'kn-IN',
+  'ml-IN',
+  'bn-IN',
+  'gu-IN',
+  'mr-IN',
+  'pa-IN',
+  'od-IN',
+];
 export const TEST_PROFICIENCIES = ['Beginner', 'Intermediate', 'Advanced'];
 export const TEST_CATEGORIES = [
   'General Communication',
@@ -33,8 +45,16 @@ const PERSONALITY_PROMPTS = {
 
 const LANGUAGE_LABELS = {
   'en-IN': 'English',
-  'te-IN': 'Telugu (తెలుగు)',
   'hi-IN': 'Hindi (हिन्दी)',
+  'te-IN': 'Telugu (తెలుగు)',
+  'ta-IN': 'Tamil (தமிழ்)',
+  'kn-IN': 'Kannada (ಕನ್ನಡ)',
+  'ml-IN': 'Malayalam (മലയാളം)',
+  'bn-IN': 'Bengali (বাংলা)',
+  'gu-IN': 'Gujarati (ગુજરાતી)',
+  'mr-IN': 'Marathi (मराठी)',
+  'pa-IN': 'Punjabi (ਪੰਜਾਬੀ)',
+  'od-IN': 'Odia (ଓଡ଼ିଆ)',
 };
 
 const extractJson = (raw) => {
@@ -134,6 +154,10 @@ export const generateOpeningTurnWithSarvam = async (
 
   const systemPrompt = `You are a realistic human-style AI interviewer conducting a formal ${durationMinutes}-minute ${category} interview assessment in ${langName} at ${proficiency} proficiency level.
 Personality: ${styleDesc}
+Speech & Language Rules:
+- Write EVERYTHING in natural, spoken ${langName} using its native script (for Indic languages; never romanize Indic words). Technical English terms may appear naturally where appropriate.
+- Use clean punctuation and natural sentence rhythm for spoken audio delivery (no lists, markdown, or abbreviations).
+- Do not switch randomly to English unless English is the selected language.
 Output ONLY valid compact JSON matching:
 {"introduction":"1-2 natural spoken sentences introducing yourself and the interview format without any hints or coaching","question":"1 clear, spoken opening interview question appropriate for ${category} and ${proficiency}"}`;
 
@@ -145,7 +169,7 @@ Duration: ${durationMinutes} minutes
 
 Generate the spoken interviewer introduction and opening question in ${langName}.`;
 
-  const parsed = await callSarvam105B({ systemPrompt, userPrompt, maxTokens: 600 }, fetchImpl);
+  const parsed = await callSarvam105B({ systemPrompt, userPrompt, maxTokens: 2500 }, fetchImpl);
   const introduction = typeof parsed?.introduction === 'string' ? parsed.introduction.trim() : '';
   const question = typeof parsed?.question === 'string' ? parsed.question.trim() : '';
   if (!question) {
@@ -184,7 +208,7 @@ Output ONLY valid compact JSON:
       {
         systemPrompt,
         userPrompt: `Conversation so far:\n${transcriptHistory}\n\nTime has concluded. Deliver a professional closing statement in ${langName}.`,
-        maxTokens: 400,
+        maxTokens: 1500,
       },
       fetchImpl
     );
@@ -198,10 +222,11 @@ Output ONLY valid compact JSON:
   const systemPrompt = `You are a realistic human-style AI interviewer conducting a formal ${assessment.category} assessment in ${langName} (${assessment.proficiency} level).
 Personality: ${styleDesc}
 Rules:
+- Conduct the ENTIRE turn in natural spoken ${langName} using its native script (technical English terms allowed naturally). Never switch randomly to English.
 - Reference specific points from the candidate's latest answer or probe vague/incomplete parts.
 - NEVER repeat a previously asked question.
 - NEVER give hints, corrections, scores, or coaching feedback during the interview.
-- Keep spoken turns concise and natural (1-2 sentences).
+- Keep spoken turns concise, clear, and naturally punctuated for spoken TTS delivery (1-2 sentences).
 - Remaining interview time: ${Math.max(1, Math.round(remainingSeconds / 60))} minute(s).
 Output ONLY valid compact JSON:
 {"action":"ASK_NEXT","acknowledgement":"brief 1-sentence natural transition referencing their answer (no coaching)","question":"the next contextual interview question in ${langName}"}`;
@@ -210,7 +235,7 @@ Output ONLY valid compact JSON:
     {
       systemPrompt,
       userPrompt: `Conversation history:\n${transcriptHistory}\n\nGenerate the next contextual follow-up or topic transition in ${langName}.`,
-      maxTokens: 600,
+      maxTokens: 2500,
     },
     fetchImpl
   );
@@ -301,7 +326,7 @@ FAIRNESS & EVIDENCE RULES:
     {
       systemPrompt,
       userPrompt: `Full Interview Evidence:\n\n${evidenceText}`,
-      maxTokens: 4096,
+      maxTokens: 8192,
     },
     fetchImpl
   );

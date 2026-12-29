@@ -30,10 +30,21 @@ import { formatDuration } from '../utils/formatters';
 import { cn } from '../utils/cn';
 
 const LANGUAGES = [
-  { code: 'en-IN', label: 'English (en-IN)' },
-  { code: 'te-IN', label: 'Telugu (te-IN)' },
-  { code: 'hi-IN', label: 'Hindi (hi-IN)' },
+  { code: 'en-IN', label: 'English' },
+  { code: 'hi-IN', label: 'Hindi' },
+  { code: 'te-IN', label: 'Telugu' },
+  { code: 'ta-IN', label: 'Tamil' },
+  { code: 'kn-IN', label: 'Kannada' },
+  { code: 'ml-IN', label: 'Malayalam' },
+  { code: 'bn-IN', label: 'Bengali' },
+  { code: 'gu-IN', label: 'Gujarati' },
+  { code: 'mr-IN', label: 'Marathi' },
+  { code: 'pa-IN', label: 'Punjabi' },
+  { code: 'od-IN', label: 'Odia' },
 ];
+
+const getLanguageName = (code) =>
+  LANGUAGES.find((l) => l.code === code)?.label || 'English';
 
 const PROFICIENCIES = ['Beginner', 'Intermediate', 'Advanced'];
 
@@ -434,7 +445,7 @@ export function TestPage() {
         <PageHeader
           eyebrow="Live AI Assessment"
           title={`${assessment.category} · ${assessment.interviewType}`}
-          description={`Conducted in ${assessment.language} (${assessment.proficiency}) · Style: ${assessment.personality}`}
+          description={`Conducted in ${getLanguageName(assessment.language)} (${assessment.proficiency}) · Style: ${assessment.personality}`}
           action={
             <div className="flex items-center gap-3">
               <div className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs tabular-nums">
@@ -719,7 +730,7 @@ export function TestPage() {
               <div className="flex justify-between gap-2 border-b border-border/60 pb-2">
                 <dt className="text-ink-muted">Language</dt>
                 <dd className="font-medium text-ink">
-                  {LANGUAGES.find((l) => l.code === language)?.label}
+                  {getLanguageName(language)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2 border-b border-border/60 pb-2">
