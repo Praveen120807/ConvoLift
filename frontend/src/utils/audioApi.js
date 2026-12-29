@@ -1,5 +1,247 @@
 import { API_BASE_URL, API_ENDPOINTS } from '../config/api';
 
+const TOKEN_STORAGE_KEY = 'convolift_auth_token';
+export const UNAUTHORIZED_EVENT = 'convolift:unauthorized';
+
+export const getStoredToken = () => {
+  try {
+    return window.sessionStorage.getItem(TOKEN_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+};
+
+export const setStoredToken = (token) => {
+  try {
+    if (token) {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/privacy mode errors
+  }
+};
+
+export const clearStoredToken = () => {
+  setStoredToken(null);
+};
+
+const notifyUnauthorized = () => {
+  clearStoredToken();
+  window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+};
+
+const authFetch = async (url, options = {}, { skipAuthRedirect = false } = {}) => {
+  const token = getStoredToken();
+  const headers = new Headers(options.headers || {});
+
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  // Never set Content-Type manually when sending FormData
+  if (options.body instanceof FormData) {
+    headers.delete('Content-Type');
+  }
+
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the backend server at ${API_BASE_URL}. Please try again.`
+    );
+  }
+
+  if (response.status === 401 && !skipAuthRedirect) {
+    notifyUnauthorized();
+  }
+
+  return response;
+};
+
+const parseJsonSafe = async (response) => {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+};
+
+// ==========================================
+// Authentication API
+// ==========================================
+
+export async function registerUser({ name, email, password }) {
+  let response;
+  try {
+    response = await fetch(API_ENDPOINTS.auth.register, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ name, email, password }),
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the backend server at ${API_BASE_URL}. Please try again.`
+    );
+  }
+
+  const payload = await parseJsonSafe(response);
+  if (!response.ok) {
+    throw new Error(
+      payload?.message || `Registration failed (HTTP ${response.status}).`
+    );
+  }
+
+  if (!payload?.token || !payload?.user) {
+    throw new Error('Unexpected registration response from the server.');
+  }
+
+  return { token: payload.token, user: payload.user };
+}
+
+export async function loginUser({ email, password }) {
+  let response;
+  try {
+    response = await fetch(API_ENDPOINTS.auth.login, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the backend server at ${API_BASE_URL}. Please try again.`
+    );
+  }
+
+  const payload = await parseJsonSafe(response);
+  if (!response.ok) {
+    throw new Error(
+      payload?.message || `Login failed (HTTP ${response.status}).`
+    );
+  }
+
+  if (!payload?.token || !payload?.user) {
+    throw new Error('Unexpected login response from the server.');
+  }
+
+  return { token: payload.token, user: payload.user };
+}
+
+export async function fetchCurrentUser() {
+  const response = await authFetch(
+    API_ENDPOINTS.auth.me,
+    {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    },
+    { skipAuthRedirect: true }
+  );
+
+  const payload = await parseJsonSafe(response);
+  if (!response.ok) {
+    const err = new Error(
+      payload?.message || `Session check failed (HTTP ${response.status}).`
+    );
+    err.status = response.status;
+    throw err;
+  }
+
+  if (!payload?.user) {
+    throw new Error('Unexpected user profile response.');
+  }
+
+  return payload.user;
+}
+
+// ==========================================
+// Sessions & Reports API
+// ==========================================
+
+export async function createInterviewSession({ question, category }) {
+  if (!question || typeof question !== 'string' || !question.trim()) {
+    throw new Error('An interview question is required to create a session.');
+  }
+  if (!category || typeof category !== 'string' || !category.trim()) {
+    throw new Error('An interview category is required to create a session.');
+  }
+
+  const response = await authFetch(API_ENDPOINTS.sessions, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      question: question.trim(),
+      category: category.trim(),
+    }),
+  });
+
+  const payload = await parseJsonSafe(response);
+  if (!response.ok) {
+    throw new Error(
+      payload?.message ||
+        `Could not create interview session (HTTP ${response.status}).`
+    );
+  }
+
+  const session = payload?.session;
+  if (!session || typeof session.id !== 'string' || session.id.trim().length === 0) {
+    throw new Error('The backend returned an unexpected session response.');
+  }
+
+  return session;
+}
+
+export async function fetchUserSessions() {
+  const response = await authFetch(API_ENDPOINTS.sessions, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+
+  const payload = await parseJsonSafe(response);
+  if (!response.ok) {
+    throw new Error(
+      payload?.message || `Could not load sessions (HTTP ${response.status}).`
+    );
+  }
+
+  return Array.isArray(payload?.sessions) ? payload.sessions : [];
+}
+
+export async function fetchReportBySessionId(sessionId) {
+  const response = await authFetch(API_ENDPOINTS.reports(sessionId), {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+
+  const payload = await parseJsonSafe(response);
+  if (!response.ok) {
+    const err = new Error(
+      payload?.message || `Could not load report (HTTP ${response.status}).`
+    );
+    err.status = response.status;
+    throw err;
+  }
+
+  return payload?.report || null;
+}
+
+// ==========================================
+// Sarvam AI Endpoints
+// ==========================================
+
 const MIME_TO_EXTENSION = {
   'audio/webm': 'webm',
   'audio/wav': 'wav',
@@ -14,7 +256,11 @@ const normalizeMimeType = (rawMimeType) => {
   return rawMimeType.split(';')[0].trim().toLowerCase();
 };
 
-export async function transcribeAudioRecording({ audioBlob, mimeType }) {
+export async function transcribeAudioRecording({
+  audioBlob,
+  mimeType,
+  sessionId = null,
+}) {
   if (!audioBlob || audioBlob.size === 0) {
     throw new Error(
       'Your recording is empty. Please record your answer again before submitting.'
@@ -32,26 +278,16 @@ export async function transcribeAudioRecording({ audioBlob, mimeType }) {
 
   const formData = new FormData();
   formData.append('audio', audioBlob, `recording.${extension}`);
-
-  let response;
-  try {
-    response = await fetch(API_ENDPOINTS.transcribeAudio, {
-      method: 'POST',
-      body: formData,
-    });
-  } catch {
-    throw new Error(
-      `Could not reach the backend server at ${API_BASE_URL}. Make sure the Express backend is running and try again.`
-    );
+  if (sessionId) {
+    formData.append('sessionId', sessionId);
   }
 
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
+  const response = await authFetch(API_ENDPOINTS.transcribeAudio, {
+    method: 'POST',
+    body: formData,
+  });
 
+  const payload = await parseJsonSafe(response);
   if (!response.ok) {
     throw new Error(
       payload?.message ||
@@ -78,33 +314,20 @@ export async function synthesizeSpeechAudio({ text, language = 'en-IN' }) {
     throw new Error('No text available to convert to speech.');
   }
 
-  let response;
-  try {
-    response = await fetch(API_ENDPOINTS.speakAudio, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'audio/wav, application/json',
-      },
-      body: JSON.stringify({ text: text.trim(), language }),
-    });
-  } catch {
-    throw new Error(
-      `Could not reach the backend server at ${API_BASE_URL}. Make sure it is running and try again.`
-    );
-  }
+  const response = await authFetch(API_ENDPOINTS.speakAudio, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'audio/wav, application/json',
+    },
+    body: JSON.stringify({ text: text.trim(), language }),
+  });
 
   if (!response.ok) {
-    let errorMessage = `Speech generation failed (HTTP ${response.status}).`;
-    try {
-      const payload = await response.json();
-      if (payload?.message) {
-        errorMessage = payload.message;
-      }
-    } catch {
-      // Fallback to status message
-    }
-    throw new Error(errorMessage);
+    const payload = await parseJsonSafe(response);
+    throw new Error(
+      payload?.message || `Speech generation failed (HTTP ${response.status}).`
+    );
   }
 
   const audioBlob = await response.blob();
@@ -116,6 +339,7 @@ export async function synthesizeSpeechAudio({ text, language = 'en-IN' }) {
 }
 
 export async function analyzeInterviewAnswer({
+  sessionId = null,
   category,
   question,
   transcript,
@@ -127,33 +351,21 @@ export async function analyzeInterviewAnswer({
     throw new Error('A non-empty transcript is required for analysis.');
   }
 
-  let response;
-  try {
-    response = await fetch(API_ENDPOINTS.analyzeAnswer, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        ...(category ? { category: category.trim() } : {}),
-        question: question.trim(),
-        transcript: transcript.trim(),
-      }),
-    });
-  } catch {
-    throw new Error(
-      `Could not reach the analysis service at ${API_BASE_URL}.`
-    );
-  }
+  const response = await authFetch(API_ENDPOINTS.analyzeAnswer, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      ...(sessionId ? { sessionId } : {}),
+      ...(category ? { category: category.trim() } : {}),
+      question: question.trim(),
+      transcript: transcript.trim(),
+    }),
+  });
 
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
+  const payload = await parseJsonSafe(response);
   if (!response.ok) {
     throw new Error(
       payload?.message ||
@@ -172,7 +384,11 @@ export async function analyzeInterviewAnswer({
   };
 }
 
-export async function translateFeedbackText({ text, targetLanguage }) {
+export async function translateFeedbackText({
+  text,
+  targetLanguage,
+  reportId = null,
+}) {
   if (!text || !text.trim()) {
     return '';
   }
@@ -181,32 +397,20 @@ export async function translateFeedbackText({ text, targetLanguage }) {
     return text;
   }
 
-  let response;
-  try {
-    response = await fetch(API_ENDPOINTS.translateFeedback, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        text: text.trim(),
-        targetLanguage,
-      }),
-    });
-  } catch {
-    throw new Error(
-      `Could not reach the translation service at ${API_BASE_URL}.`
-    );
-  }
+  const response = await authFetch(API_ENDPOINTS.translateFeedback, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      text: text.trim(),
+      targetLanguage,
+      ...(reportId ? { reportId } : {}),
+    }),
+  });
 
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
+  const payload = await parseJsonSafe(response);
   if (!response.ok) {
     throw new Error(
       payload?.message ||
@@ -222,14 +426,13 @@ export async function translateFeedbackText({ text, targetLanguage }) {
 }
 
 const BATCH_SEPARATOR = '\n|||\n';
-const SAFE_BATCH_LIMIT = 950; // Stay safely under Mayura's 1,000-char limit
+const SAFE_BATCH_LIMIT = 950;
 
-/**
- * Batches multiple English feedback strings into minimal Mayura API calls
- * (respecting the 1,000-character limit) to drastically reduce latency
- * and avoid triggering the per-minute rate limit.
- */
-export async function translateFeedbackBatch({ texts, targetLanguage }) {
+export async function translateFeedbackBatch({
+  texts,
+  targetLanguage,
+  reportId = null,
+}) {
   const unique = Array.from(
     new Set(
       (texts || [])
@@ -243,7 +446,6 @@ export async function translateFeedbackBatch({ texts, targetLanguage }) {
     return Object.fromEntries(unique.map((t) => [t, t]));
   }
 
-  // Group into chunks <= SAFE_BATCH_LIMIT chars
   const chunks = [];
   let current = [];
   let currentLen = 0;
@@ -268,6 +470,7 @@ export async function translateFeedbackBatch({ texts, targetLanguage }) {
       result[chunk[0]] = await translateFeedbackText({
         text: chunk[0],
         targetLanguage,
+        reportId,
       });
       continue;
     }
@@ -276,6 +479,7 @@ export async function translateFeedbackBatch({ texts, targetLanguage }) {
     const translatedJoined = await translateFeedbackText({
       text: joined,
       targetLanguage,
+      reportId,
     });
 
     const parts = translatedJoined.split(/\s*\|\|\|\s*/);
@@ -284,11 +488,10 @@ export async function translateFeedbackBatch({ texts, targetLanguage }) {
         result[orig] = parts[idx].trim();
       });
     } else {
-      // Safe fallback if model altered delimiter count
       const individual = await Promise.all(
         chunk.map(async (text) => [
           text,
-          await translateFeedbackText({ text, targetLanguage }),
+          await translateFeedbackText({ text, targetLanguage, reportId }),
         ])
       );
       for (const [orig, tr] of individual) {

@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { AlertCircle, Info, Loader2 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
+import { Card } from '../components/Card';
+import { Button } from '../components/Button';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProgressOverview } from '../components/progress/ProgressOverview';
 import { LearningTrendsSection } from '../components/progress/LearningTrendsSection';
@@ -18,7 +20,13 @@ import { useSession } from '../context/SessionContext';
 
 export function ProgressPage() {
   const navigate = useNavigate();
-  const { sessionHistory, openHistoryReport } = useSession();
+  const {
+    sessionHistory,
+    openHistoryReport,
+    isHydratingHistory,
+    historyError,
+    hydrateHistory,
+  } = useSession();
 
   const history = sessionHistory;
 
@@ -32,7 +40,9 @@ export function ProgressPage() {
 
   const handleOpenReport = (historyItem) => {
     openHistoryReport(historyItem);
-    navigate('/report');
+    navigate(
+      historyItem?.sessionId ? `/report/${historyItem.sessionId}` : '/report'
+    );
   };
 
   return (
@@ -40,15 +50,56 @@ export function ProgressPage() {
       <PageHeader
         eyebrow="Growth Overview"
         title="Progress"
-        description="Track your real speaking attempts, observed issue counts, and feedback scores across this session."
+        description="Track your real speaking attempts, observed issue counts, and feedback scores saved in your account."
         action={
-          <StatusBadge tone={history.length > 0 ? 'success' : 'neutral'}>
-            {history.length > 0 ? 'Live Session Data' : 'No Attempts Yet'}
+          <StatusBadge
+            tone={
+              isHydratingHistory
+                ? 'accent'
+                : history.length > 0
+                  ? 'success'
+                  : 'neutral'
+            }
+          >
+            {isHydratingHistory
+              ? 'Loading…'
+              : history.length > 0
+                ? 'Synced with Database'
+                : 'No Attempts Yet'}
           </StatusBadge>
         }
       />
 
-      {history.length === 0 ? (
+      {historyError && (
+        <div
+          role="alert"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-2.5 text-xs text-ink">
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+              strokeWidth={2}
+            />
+            <span>{historyError}</span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={hydrateHistory}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {isHydratingHistory && history.length === 0 ? (
+        <Card
+          padding="lg"
+          className="flex items-center justify-center gap-2.5 py-14 text-sm text-ink-secondary"
+        >
+          <Loader2
+            className="h-4 w-4 animate-spin text-accent"
+            strokeWidth={2}
+          />
+          <span>Loading your interview history…</span>
+        </Card>
+      ) : history.length === 0 ? (
         <ProgressEmptyState />
       ) : (
         <>
@@ -58,8 +109,8 @@ export function ProgressPage() {
               strokeWidth={1.75}
             />
             <p className="leading-relaxed">
-              Showing real attempts recorded in this browser session. Sessions
-              are stored in memory only until database persistence is added.
+              Showing your persisted interview attempts from Neon PostgreSQL.
+              Click any session to reopen its full report.
             </p>
           </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -43,25 +43,71 @@ const RELEVANCE_META = {
 };
 
 export function ReportPage() {
-  const { latestSubmission, selectedHistoryItem, updateLatestAnalysis } =
-    useSession();
+  const { sessionId: routeSessionId } = useParams();
+  const {
+    latestSubmission,
+    selectedHistoryItem,
+    activeSessionId,
+    loadReportBySessionId,
+    updateLatestAnalysis,
+  } = useSession();
 
   const [targetLanguage, setTargetLanguage] = useState('en-IN');
   const [translationCache, setTranslationCache] = useState({});
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationError, setTranslationError] = useState(null);
   const [isRetryingAnalysis, setIsRetryingAnalysis] = useState(false);
+  const [isLoadingPersisted, setIsLoadingPersisted] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const translatingRef = useRef(false);
   const autoAnalysisStartedRef = useRef(null);
+  const hydratedSessionRef = useRef(null);
 
-  const isViewingHistory = Boolean(selectedHistoryItem);
-  const report =
-    selectedHistoryItem?.report ?? latestSubmission?.report ?? null;
+  const requestedSessionId = routeSessionId || activeSessionId || null;
+
+  const isViewingHistory = Boolean(selectedHistoryItem?.report);
+  const matchesLatest =
+    Boolean(latestSubmission) &&
+    (!requestedSessionId || latestSubmission.sessionId === requestedSessionId);
+  const matchesSelected =
+    Boolean(selectedHistoryItem?.report) &&
+    (!requestedSessionId || selectedHistoryItem.sessionId === requestedSessionId);
+
+  const report = matchesSelected
+    ? selectedHistoryItem.report
+    : matchesLatest
+      ? latestSubmission.report
+      : null;
 
   const isLatestSessionReport =
     Boolean(latestSubmission) &&
+    matchesLatest &&
     (!isViewingHistory || selectedHistoryItem.id === latestSubmission.id);
   const sessionAudio = isLatestSessionReport ? latestSubmission : null;
+
+  // Hydrate persisted report from Neon PostgreSQL after browser refresh or history click
+  useEffect(() => {
+    if (!requestedSessionId || report) return;
+    if (hydratedSessionRef.current === requestedSessionId) return;
+
+    hydratedSessionRef.current = requestedSessionId;
+    setIsLoadingPersisted(true);
+    setLoadError(null);
+
+    loadReportBySessionId(requestedSessionId)
+      .catch((err) => {
+        if (err?.status === 404) {
+          setLoadError('No saved report was found for this session.');
+        } else {
+          setLoadError(
+            err?.message || 'Could not load the saved report from the server.'
+          );
+        }
+      })
+      .finally(() => {
+        setIsLoadingPersisted(false);
+      });
+  }, [requestedSessionId, report, loadReportBySessionId]);
 
   // Progressively kick off Sarvam 105B analysis after landing from /record
   // so the user sees their live transcript immediately (~65% faster first paint).
@@ -83,6 +129,7 @@ export function ReportPage() {
     setIsRetryingAnalysis(true);
 
     analyzeInterviewAnswer({
+      sessionId: latestSubmission?.sessionId || null,
       category: report.category,
       question: report.question,
       transcript,
@@ -203,6 +250,7 @@ export function ReportPage() {
       const translatedMap = await translateFeedbackBatch({
         texts: missing,
         targetLanguage: nextLang,
+        reportId: report?.id || null,
       });
 
       setTranslationCache((prev) => ({
@@ -235,6 +283,7 @@ export function ReportPage() {
     setIsRetryingAnalysis(true);
     try {
       const result = await analyzeInterviewAnswer({
+        sessionId: latestSubmission?.sessionId || null,
         category: report.category,
         question: report.question,
         transcript: report.liveTranscription.transcript,
@@ -249,6 +298,23 @@ export function ReportPage() {
       setIsRetryingAnalysis(false);
     }
   };
+
+  if (isLoadingPersisted) {
+    return (
+      <div className="space-y-8">
+        <PageHeader
+          eyebrow="Speaking Report Card"
+          title="Report"
+          description="Loading your saved report from the database…"
+          action={<StatusBadge tone="accent">Loading…</StatusBadge>}
+        />
+        <Card padding="lg" className="flex items-center justify-center gap-2.5 py-14 text-sm text-ink-secondary">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" strokeWidth={2} />
+          <span>Retrieving persisted report…</span>
+        </Card>
+      </div>
+    );
+  }
 
   if (!report) {
     return (
@@ -265,11 +331,11 @@ export function ReportPage() {
               <AlertCircle className="h-6 w-6" strokeWidth={1.75} />
             </div>
             <h2 className="mt-4 text-base font-semibold text-ink">
-              No report yet
+              {loadError ? 'Report could not be loaded' : 'No report yet'}
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-              Record an interview answer to generate a live transcript (Saaras
-              v4) and context-aware feedback report (Sarvam 105B).
+              {loadError ||
+                'Record an interview answer to generate a live transcript (Saaras v4) and context-aware feedback report (Sarvam 105B).'}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link to="/record">

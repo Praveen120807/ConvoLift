@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Mic,
@@ -20,7 +20,10 @@ import { StatusBadge } from '../components/StatusBadge';
 import { INTERVIEW_PROMPTS, QUESTION_CATEGORIES } from '../data/questions';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useSession } from '../context/SessionContext';
-import { transcribeAudioRecording } from '../utils/audioApi';
+import {
+  createInterviewSession,
+  transcribeAudioRecording,
+} from '../utils/audioApi';
 import { formatDuration } from '../utils/formatters';
 import { cn } from '../utils/cn';
 
@@ -35,7 +38,12 @@ const STATUS_META = {
 
 export function RecordPage() {
   const navigate = useNavigate();
-  const { saveSubmission } = useSession();
+  const {
+    activeSessionId,
+    setActiveSessionId,
+    clearActiveSessionId,
+    saveSubmission,
+  } = useSession();
   const recorder = useAudioRecorder();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -45,6 +53,12 @@ export function RecordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState('');
   const [transcriptionError, setTranscriptionError] = useState(null);
+  const [sessionError, setSessionError] = useState(null);
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+
+  // Monotonic attempt token prevents stale async responses from overwriting a newer session
+  const sessionAttemptRef = useRef(0);
+  const creatingSessionRef = useRef(false);
 
   const filteredPrompts = useMemo(() => {
     if (selectedCategory === 'All') return INTERVIEW_PROMPTS;
@@ -71,9 +85,71 @@ export function RecordPage() {
     Math.round((recorder.durationSeconds / targetDuration) * 100)
   );
 
+  const startBackendSession = async (prompt) => {
+    if (!prompt || creatingSessionRef.current) return;
+
+    const attemptId = ++sessionAttemptRef.current;
+    creatingSessionRef.current = true;
+    setIsCreatingSession(true);
+    setSessionError(null);
+    clearActiveSessionId();
+
+    try {
+      const session = await createInterviewSession({
+        question: prompt.question,
+        category: prompt.category,
+      });
+
+      // Ignore stale response if user discarded or changed question meanwhile
+      if (sessionAttemptRef.current !== attemptId) {
+        return;
+      }
+      setActiveSessionId(session.id);
+    } catch (err) {
+      if (sessionAttemptRef.current !== attemptId) {
+        return;
+      }
+      clearActiveSessionId();
+      setSessionError(
+        err?.message ||
+          'Could not create a session in the database. Your recording is unaffected.'
+      );
+    } finally {
+      if (sessionAttemptRef.current === attemptId) {
+        creatingSessionRef.current = false;
+        setIsCreatingSession(false);
+      }
+    }
+  };
+
+  const handleStartRecording = () => {
+    if (!selectedPrompt || !recorder.isSupported || isActiveRecording) return;
+
+    // Trigger MediaRecorder synchronously inside the user-click gesture
+    recorder.startRecording();
+    // Create PostgreSQL session concurrently without blocking mic capture
+    startBackendSession(selectedPrompt);
+  };
+
+  const handleDiscardRecording = () => {
+    sessionAttemptRef.current += 1;
+    creatingSessionRef.current = false;
+    setIsCreatingSession(false);
+    setTranscriptionError(null);
+    setSessionError(null);
+    clearActiveSessionId();
+    recorder.discardRecording();
+  };
+
   const handleSelectPrompt = (promptId) => {
     if (isActiveRecording || isSubmitting) return;
     if (promptId === selectedPromptId) return;
+
+    sessionAttemptRef.current += 1;
+    creatingSessionRef.current = false;
+    setIsCreatingSession(false);
+    clearActiveSessionId();
+    setSessionError(null);
 
     if (recorder.status === 'stopped') {
       recorder.discardRecording();
@@ -94,6 +170,7 @@ export function RecordPage() {
       transcription = await transcribeAudioRecording({
         audioBlob: recorder.audioBlob,
         mimeType: recorder.mimeType,
+        sessionId: activeSessionId,
       });
     } catch (err) {
       setTranscriptionError(
@@ -119,10 +196,11 @@ export function RecordPage() {
       transcription,
       analysis: null,
       analysisError: emptyTranscriptError,
+      sessionId: activeSessionId,
     });
     setIsSubmitting(false);
     setSubmitStage('');
-    navigate('/report');
+    navigate(activeSessionId ? `/report/${activeSessionId}` : '/report');
   };
 
   return (
@@ -298,7 +376,7 @@ export function RecordPage() {
                   <Button
                     variant="primary"
                     size="lg"
-                    onClick={recorder.startRecording}
+                    onClick={handleStartRecording}
                     disabled={!recorder.isSupported}
                   >
                     <Mic className="h-4 w-4" strokeWidth={1.75} />
@@ -367,10 +445,7 @@ export function RecordPage() {
                     <Button
                       variant="secondary"
                       size="lg"
-                      onClick={() => {
-                        setTranscriptionError(null);
-                        recorder.discardRecording();
-                      }}
+                      onClick={handleDiscardRecording}
                       disabled={isSubmitting}
                     >
                       <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
@@ -406,13 +481,45 @@ export function RecordPage() {
               {isActiveRecording && (
                 <button
                   type="button"
-                  onClick={recorder.discardRecording}
+                  onClick={handleDiscardRecording}
                   className="text-xs font-medium text-ink-muted transition-colors hover:text-ink"
                 >
                   Cancel recording
                 </button>
               )}
             </div>
+
+            {/* Session Creation Error Banner (non-blocking; recording continues safely) */}
+            {sessionError && (
+              <div
+                role="alert"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-warning/25 bg-warning-soft p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-start gap-3">
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                    strokeWidth={2}
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      Session could not be saved
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+                      {sessionError}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => startBackendSession(selectedPrompt)}
+                  disabled={isCreatingSession}
+                  className="shrink-0 self-start sm:self-center"
+                >
+                  {isCreatingSession ? 'Retrying…' : 'Retry Save'}
+                </Button>
+              </div>
+            )}
 
             {/* Transcription Error Banner */}
             {transcriptionError && (

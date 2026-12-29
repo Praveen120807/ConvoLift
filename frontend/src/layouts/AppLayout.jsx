@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { Mic, FileText, TrendingUp } from 'lucide-react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { FileText, LogOut, Mic, TrendingUp } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { APP_INFO } from '../data/questions';
+import { useAuth } from '../context/AuthContext';
+import { useSession } from '../context/SessionContext';
 import { cn } from '../utils/cn';
 
 const NAV_ITEMS = [
@@ -25,7 +26,29 @@ const NAV_ITEMS = [
   },
 ];
 
+const getInitials = (name, email) => {
+  const source = (name || email || 'U').trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+};
+
 export function AppLayout() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const { clearAllUserData } = useSession();
+
+  const displayName = user?.name || user?.email || 'Account';
+  const initials = getInitials(user?.name, user?.email);
+
+  const handleLogout = () => {
+    clearAllUserData();
+    logout();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Desktop Sidebar */}
@@ -84,29 +107,51 @@ export function AppLayout() {
           ))}
         </nav>
 
-        {/* Learner Summary Footer */}
-        <div className="border-t border-border p-4">
+        {/* Authenticated User Footer */}
+        <div className="space-y-2 border-t border-border p-4">
           <div className="flex items-center gap-3 rounded-lg px-1 py-1">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-xs font-semibold text-ink">
-              {APP_INFO.user.initials}
+              {initials}
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">
-                {APP_INFO.user.name}
+                {displayName}
               </p>
-              <p className="truncate text-xs text-ink-muted">
-                {APP_INFO.user.goal}
-              </p>
+              {user?.email && (
+                <p className="truncate text-xs text-ink-muted">{user.email}</p>
+              )}
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Sign out
+          </button>
         </div>
       </aside>
 
       {/* Mobile Top Header */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur-xs md:hidden">
         <BrandLogo compact />
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[11px] font-semibold text-ink">
-          {APP_INFO.user.initials}
+        <div className="flex items-center gap-2">
+          <div
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[11px] font-semibold text-ink"
+            title={displayName}
+          >
+            {initials}
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-lg border border-border p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink"
+            aria-label="Sign out"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </button>
         </div>
       </header>
 

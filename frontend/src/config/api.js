@@ -5,6 +5,13 @@ export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
 export const API_ENDPOINTS = {
   health: `${API_BASE_URL}/api/health`,
+  auth: {
+    register: `${API_BASE_URL}/api/auth/register`,
+    login: `${API_BASE_URL}/api/auth/login`,
+    me: `${API_BASE_URL}/api/auth/me`,
+  },
+  sessions: `${API_BASE_URL}/api/sessions`,
+  reports: (sessionId) => `${API_BASE_URL}/api/reports/${encodeURIComponent(sessionId)}`,
   transcribeAudio: `${API_BASE_URL}/api/audio/transcribe`,
   speakAudio: `${API_BASE_URL}/api/audio/speak`,
   analyzeAnswer: `${API_BASE_URL}/api/analysis/analyze`,
