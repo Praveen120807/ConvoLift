@@ -1,10 +1,30 @@
 import { env } from '../config/env.js';
+import { LANGUAGE_BY_CODE } from '../config/languages.js';
 import {
   isSupportedAudioMimeType,
   normalizeMimeType,
   sanitizeFilename,
 } from '../utils/audio.util.js';
 import { createHttpError } from '../utils/validation.util.js';
+
+export const validateSttLanguage = (rawLanguageCode) => {
+  if (rawLanguageCode === undefined || rawLanguageCode === null) {
+    return null; // Auto-detect
+  }
+  const trimmed = String(rawLanguageCode).trim();
+  if (!trimmed || trimmed.toLowerCase() === 'auto' || trimmed.toLowerCase() === 'unknown') {
+    return null; // Auto-detect
+  }
+  const entry = LANGUAGE_BY_CODE.get(trimmed);
+  if (!entry || !entry.stt) {
+    throw createHttpError(
+      400,
+      'UNSUPPORTED_LANGUAGE',
+      `Unsupported speech-to-text language "${trimmed}".`
+    );
+  }
+  return entry.code;
+};
 
 const extractSafeErrorMessage = (rawBody) => {
   if (!rawBody || typeof rawBody !== 'string') {
@@ -69,7 +89,7 @@ const mapSarvamHttpError = (statusCode, rawBody) => {
   );
 };
 
-export const transcribeWithSarvam = async (file) => {
+export const transcribeWithSarvam = async (file, { languageCode = null } = {}) => {
   const apiKey = env.sarvamApiKey;
   if (!apiKey) {
     throw createHttpError(
@@ -92,6 +112,7 @@ export const transcribeWithSarvam = async (file) => {
     );
   }
 
+  const validatedLanguage = validateSttLanguage(languageCode);
   const safeFilename = sanitizeFilename(file.originalname, mimeType);
 
   const formData = new FormData();
@@ -99,6 +120,9 @@ export const transcribeWithSarvam = async (file) => {
   formData.append('file', audioBlob, safeFilename);
   formData.append('model', env.sarvamModel);
   formData.append('mode', env.sarvamMode);
+  if (validatedLanguage) {
+    formData.append('language_code', validatedLanguage);
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), env.sarvamTimeoutMs);
@@ -164,10 +188,17 @@ export const transcribeWithSarvam = async (file) => {
     );
   }
 
+  const detectedLanguage =
+    typeof parsed.language_code === 'string' && parsed.language_code.trim()
+      ? parsed.language_code.trim()
+      : null;
+
   return {
     transcript: parsed.transcript,
     provider: 'Sarvam Saaras v4',
-    languageCode: typeof parsed.language_code === 'string' ? parsed.language_code : null,
+    languageCode: detectedLanguage || validatedLanguage || null,
+    requestedLanguageCode: validatedLanguage,
+    detectedLanguageMode: validatedLanguage ? 'explicit' : 'auto',
     requestId: typeof parsed.request_id === 'string' ? parsed.request_id : null,
   };
 };

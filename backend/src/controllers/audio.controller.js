@@ -4,6 +4,7 @@ import {
   sanitizeFilename,
 } from '../utils/audio.util.js';
 import { transcribeWithSarvam } from '../services/sarvam.service.js';
+import { translateWithSarvamFormal } from '../services/sarvamFormalTranslate.service.js';
 import {
   synthesizeSpeechWithBulbul,
   validateSpeakInput,
@@ -92,8 +93,16 @@ export const transcribeAudio = async (req, res, next) => {
       await getSessionById(sessionId, req.user.id);
     }
 
-    const result = await transcribeWithSarvam(file);
+    const requestedLanguage =
+      typeof req.body?.languageCode === 'string' && req.body.languageCode.trim().length > 0
+        ? req.body.languageCode.trim()
+        : null;
 
+    const result = await transcribeWithSarvam(file, {
+      languageCode: requestedLanguage,
+    });
+
+    // Always persist the original verbatim transcript permanently.
     if (sessionId) {
       await saveTranscriptionForSession({
         sessionId,
@@ -107,13 +116,55 @@ export const transcribeAudio = async (req, res, next) => {
       });
     }
 
+    // Optional English-normalized translation for non-English answers.
+    // Never overwrites the original transcript; failures degrade gracefully.
+    let englishTranslation = null;
+    let translationProvider = null;
+    let translationError = null;
+    const effectiveLang = result.languageCode;
+    const needsEnglishTranslation =
+      Boolean(effectiveLang) &&
+      effectiveLang !== 'en-IN' &&
+      effectiveLang !== 'unknown' &&
+      result.transcript.trim().length > 0;
+
+    if (needsEnglishTranslation) {
+      try {
+        const translated = await translateWithSarvamFormal({
+          text: result.transcript,
+          sourceLanguage: effectiveLang,
+          targetLanguage: 'en-IN',
+        });
+        englishTranslation = translated.translatedText;
+        translationProvider = translated.provider;
+      } catch (translationErr) {
+        translationError = {
+          errorCode: translationErr?.errorCode || 'TRANSLATION_FAILED',
+          statusCode: Number.isInteger(translationErr?.statusCode)
+            ? translationErr.statusCode
+            : 502,
+          message:
+            translationErr?.message ||
+            'Could not translate this transcript to English. Your original transcript has been preserved.',
+        };
+      }
+    }
+
     res.status(200).json({
       success: true,
       message: 'Audio transcribed successfully',
       transcript: result.transcript,
       provider: result.provider,
       languageCode: result.languageCode,
+      requestedLanguageCode: result.requestedLanguageCode,
+      detectedLanguageMode: result.detectedLanguageMode,
       requestId: result.requestId,
+      englishTranslation,
+      translationSourceLanguage: needsEnglishTranslation ? effectiveLang : null,
+      translationTargetLanguage: needsEnglishTranslation ? 'en-IN' : null,
+      translationProvider,
+      translationError,
+      isTranslationForEvaluation: Boolean(englishTranslation),
     });
   } catch (err) {
     next(err);

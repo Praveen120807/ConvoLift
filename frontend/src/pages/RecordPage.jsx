@@ -25,6 +25,7 @@ import {
   transcribeAudioRecording,
 } from '../utils/audioApi';
 import { formatDuration } from '../utils/formatters';
+import { ALL_LANGUAGES } from '../config/languages';
 import { cn } from '../utils/cn';
 
 const STATUS_META = {
@@ -49,6 +50,7 @@ export function RecordPage() {
   const recorder = useAudioRecorder();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [practiceLanguage, setPracticeLanguage] = useState('auto');
   const [selectedPromptId, setSelectedPromptId] = useState(
     customPrompt?.id ?? INTERVIEW_PROMPTS[0]?.id ?? null
   );
@@ -181,6 +183,7 @@ export function RecordPage() {
         audioBlob: recorder.audioBlob,
         mimeType: recorder.mimeType,
         sessionId: activeSessionId,
+        languageCode: practiceLanguage,
       });
     } catch (err) {
       setTranscriptionError(
@@ -219,7 +222,25 @@ export function RecordPage() {
         eyebrow="Practice Studio"
         title="Record"
         description="Select an interview question, record your spoken answer in the browser, review playback, and generate an AI feedback report."
-        action={<StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Practice language"
+              value={practiceLanguage}
+              onChange={(e) => setPracticeLanguage(e.target.value)}
+              disabled={isActiveRecording || isSubmitting}
+              className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+            >
+              <option value="auto">Auto-detect language</option>
+              {ALL_LANGUAGES.filter((l) => l.stt).map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+            <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
+          </div>
+        }
       />
 
       {/* Unsupported Browser Warning */}
