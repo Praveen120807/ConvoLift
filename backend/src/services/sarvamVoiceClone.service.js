@@ -188,7 +188,8 @@ export const createClonedVoiceWithSarvam = async (
     );
   }
 
-  const voiceId = data?.id || data?.voice_id;
+  const voiceId =
+    data?.id || data?.voice_id || data?.data?.id || data?.data?.voice_id;
   if (!voiceId || typeof voiceId !== 'string') {
     throw createHttpError(
       502,
@@ -216,20 +217,20 @@ export const generateClonedSpeechWithSarvam = async (
   const validText = validateCloneText(text);
   const validLang = validateCloneLanguage(languageCode);
 
+  const form = new FormData();
+  form.append('voice_id', voiceId);
+  form.append('text', validText);
+  form.append('language_code', validLang);
+
   const response = await fetchWithTimeout(
     `${env.sarvamVoicesBaseUrl}/clone`,
     {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         Accept: 'audio/wav, application/json',
         'api-subscription-key': apiKey,
       },
-      body: JSON.stringify({
-        voice_id: voiceId,
-        text: validText,
-        language_code: validLang,
-      }),
+      body: form,
     },
     fetchImpl
   );
