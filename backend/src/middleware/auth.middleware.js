@@ -5,6 +5,7 @@ export const requireAuth = (req, _res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+    console.warn(JSON.stringify({ event: 'auth_rejected', reason: 'missing' }));
     next(
       createHttpError(
         401,
@@ -17,6 +18,7 @@ export const requireAuth = (req, _res, next) => {
 
   const token = authHeader.slice('Bearer '.length).trim();
   if (!token) {
+    console.warn(JSON.stringify({ event: 'auth_rejected', reason: 'missing' }));
     next(
       createHttpError(
         401,
@@ -32,6 +34,8 @@ export const requireAuth = (req, _res, next) => {
     req.user = { id: userId };
     next();
   } catch (err) {
+    const reason = err?.errorCode === 'TOKEN_EXPIRED' ? 'expired' : 'invalid';
+    console.warn(JSON.stringify({ event: 'auth_rejected', reason }));
     next(err);
   }
 };

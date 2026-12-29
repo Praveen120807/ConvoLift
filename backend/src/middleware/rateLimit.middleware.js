@@ -105,6 +105,14 @@ const sendRateLimitExceeded = (res, { errorCode, message, result }) => {
   res.setHeader('X-RateLimit-Remaining', '0');
   res.setHeader('X-RateLimit-Reset', String(resetMs));
 
+  console.warn(
+    JSON.stringify({
+      event: 'rate_limit_exceeded',
+      errorCode,
+      limit: result.limit,
+    })
+  );
+
   res.status(429).json({
     success: false,
     errorCode,
@@ -143,6 +151,13 @@ export const createAiRateLimitMiddleware = ({
     const isProduction = nodeEnv === 'production';
 
     if (!limiters || (isProduction && !redisConfigured)) {
+      console.error(
+        JSON.stringify({
+          event: 'rate_limiter_unavailable',
+          errorCode: 'RATE_LIMITER_UNAVAILABLE',
+          errorName: 'LimiterNotConfigured',
+        })
+      );
       sendLimiterUnavailable(res);
       return;
     }
@@ -190,8 +205,15 @@ export const createAiRateLimitMiddleware = ({
       res.setHeader('X-RateLimit-Reset', String(minuteResult.reset));
 
       next();
-    } catch {
+    } catch (err) {
       // Fail closed on Redis errors in all environments when Redis is active
+      console.error(
+        JSON.stringify({
+          event: 'rate_limiter_unavailable',
+          errorCode: 'RATE_LIMITER_UNAVAILABLE',
+          errorName: err?.name || 'Error',
+        })
+      );
       sendLimiterUnavailable(res);
     }
   };

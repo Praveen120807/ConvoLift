@@ -6,7 +6,7 @@ export const notFoundHandler = (req, res) => {
   });
 };
 
-export const errorHandler = (err, _req, res, _next) => {
+export const errorHandler = (err, req, res, _next) => {
   if (res.headersSent) {
     return;
   }
@@ -33,8 +33,18 @@ export const errorHandler = (err, _req, res, _next) => {
     ? err?.message || 'The request could not be processed.'
     : 'An unexpected server error occurred.';
 
-  if (!shouldExposeMessage) {
-    console.error('[Error]', err);
+  if (statusCode >= 500) {
+    const path = (req?.originalUrl || req?.url || '').split('?')[0];
+    console.error(
+      JSON.stringify({
+        event: 'api_error',
+        method: req?.method || 'UNKNOWN',
+        path,
+        status: statusCode,
+        errorCode,
+        errorName: err?.name || 'Error',
+      })
+    );
   }
 
   res.status(statusCode).json({

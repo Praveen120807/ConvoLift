@@ -9,11 +9,13 @@ import reportRoutes from './routes/report.routes.js';
 import analysisRoutes from './routes/analysis.routes.js';
 import translationRoutes from './routes/translation.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { requestLogger } from './middleware/requestLogger.middleware.js';
 
 const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', env.trustProxy);
+app.use(requestLogger);
 
 const allowedOrigins = new Set(env.corsAllowedOrigins);
 
