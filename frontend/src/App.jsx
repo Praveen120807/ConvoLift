@@ -9,6 +9,7 @@ import { RecordPage } from './pages/RecordPage';
 import { ReportPage } from './pages/ReportPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { ResumePage } from './pages/ResumePage';
+import { QuestionsPage } from './pages/QuestionsPage';
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="/report/:sessionId" element={<ReportPage />} />
               <Route path="/progress" element={<ProgressPage />} />
               <Route path="/resume" element={<ResumePage />} />
+              <Route path="/questions" element={<QuestionsPage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/record" replace />} />

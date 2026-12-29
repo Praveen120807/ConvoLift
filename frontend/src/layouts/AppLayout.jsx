@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { FileText, FileUser, LogOut, Mic, TrendingUp } from 'lucide-react';
+import { FileText, FileUser, LogOut, Mic, Sparkles, TrendingUp } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useSession } from '../context/SessionContext';
@@ -29,6 +29,12 @@ const NAV_ITEMS = [
     label: 'Resume',
     description: 'PDF & questions',
     icon: FileUser,
+  },
+  {
+    to: '/questions',
+    label: 'Questions',
+    description: 'GLM generator',
+    icon: Sparkles,
   },
 ];
 
@@ -174,7 +180,7 @@ export function AppLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-xs md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

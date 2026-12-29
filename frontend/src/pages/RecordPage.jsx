@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Mic,
   Pause,
@@ -38,6 +38,8 @@ const STATUS_META = {
 
 export function RecordPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const customPrompt = location.state?.customPrompt ?? null;
   const {
     activeSessionId,
     setActiveSessionId,
@@ -48,7 +50,7 @@ export function RecordPage() {
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedPromptId, setSelectedPromptId] = useState(
-    INTERVIEW_PROMPTS[0]?.id ?? null
+    customPrompt?.id ?? INTERVIEW_PROMPTS[0]?.id ?? null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState('');
@@ -67,10 +69,18 @@ export function RecordPage() {
     );
   }, [selectedCategory]);
 
+  const allPrompts = useMemo(
+    () =>
+      customPrompt
+        ? [customPrompt, ...INTERVIEW_PROMPTS]
+        : INTERVIEW_PROMPTS,
+    [customPrompt]
+  );
+
   const selectedPrompt = useMemo(
     () =>
-      INTERVIEW_PROMPTS.find((item) => item.id === selectedPromptId) ?? null,
-    [selectedPromptId]
+      allPrompts.find((item) => item.id === selectedPromptId) ?? null,
+    [allPrompts, selectedPromptId]
   );
 
   const isActiveRecording =

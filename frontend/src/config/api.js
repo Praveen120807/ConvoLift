@@ -36,4 +36,7 @@ export const API_ENDPOINTS = {
     bySession: (sessionId) =>
       `${API_BASE_URL}/api/prism/${encodeURIComponent(sessionId)}`,
   },
+  questions: {
+    generate: `${API_BASE_URL}/api/questions/generate`,
+  },
 };
