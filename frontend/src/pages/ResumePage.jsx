@@ -16,6 +16,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { StatusBadge } from '../components/StatusBadge';
+import { SkillsMatchSection } from '../components/resume/SkillsMatchSection';
 import {
   deleteResume,
   fetchCurrentResume,
@@ -662,6 +663,13 @@ export function ResumePage() {
                   </div>
                 )}
               </Card>
+
+              {/* Semantic Skills Match (EmbeddingGemma 2) */}
+              <SkillsMatchSection
+                resumeId={resume.id}
+                jobDescription={jobDescription}
+                personalizedQuestions={resume.personalizedQuestions}
+              />
             </>
           )}
         </div>

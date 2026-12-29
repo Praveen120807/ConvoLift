@@ -39,4 +39,9 @@ export const API_ENDPOINTS = {
   questions: {
     generate: `${API_BASE_URL}/api/questions/generate`,
   },
+  embeddings: {
+    match: `${API_BASE_URL}/api/embeddings/match`,
+    byResume: (resumeId) =>
+      `${API_BASE_URL}/api/embeddings/match/${encodeURIComponent(resumeId)}`,
+  },
 };
