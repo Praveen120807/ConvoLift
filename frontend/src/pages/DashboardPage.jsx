@@ -92,8 +92,8 @@ export function DashboardPage() {
 
       {/* Real-Data KPI Strip */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card padding="md" className="hover:border-border-strong">
-          <p className="text-xs font-medium text-ink-muted">Total Sessions</p>
+        <Card padding="md" interactive>
+          <p className="text-xs font-medium tracking-[0.01em] text-ink-muted">Total Sessions</p>
           <p className="mt-2.5 text-3xl font-semibold tracking-tight text-ink tabular-nums">
             {isHydratingHistory && metrics.totalSessions === 0
               ? '—'
@@ -104,8 +104,8 @@ export function DashboardPage() {
           </p>
         </Card>
 
-        <Card padding="md" className="hover:border-border-strong">
-          <p className="text-xs font-medium text-ink-muted">Average Score</p>
+        <Card padding="md" interactive>
+          <p className="text-xs font-medium tracking-[0.01em] text-ink-muted">Average Score</p>
           <div className="mt-2.5 flex items-baseline gap-1 tabular-nums">
             <span className="text-3xl font-semibold tracking-tight text-ink">
               {metrics.averageScore !== null ? metrics.averageScore : '—'}

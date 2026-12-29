@@ -114,10 +114,10 @@ export function AppLayout() {
               to={to}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-150',
+                  'group relative flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-all duration-150',
                   isActive
-                    ? 'bg-accent-soft text-ink'
-                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                    ? 'border-accent-border/45 bg-accent-soft/85 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+                    : 'border-transparent text-ink-secondary hover:bg-surface-subtle/80 hover:text-ink'
                 )
               }
             >
@@ -130,7 +130,7 @@ export function AppLayout() {
                     className={cn(
                       'h-[17px] w-[17px] shrink-0 transition-colors',
                       isActive
-                        ? 'text-accent'
+                        ? 'text-[#c4b5fd]'
                         : 'text-ink-muted group-hover:text-ink'
                     )}
                     strokeWidth={isActive ? 2 : 1.75}
@@ -155,9 +155,9 @@ export function AppLayout() {
         </nav>
 
         {/* Authenticated User Footer */}
-        <div className="space-y-2.5 border-t border-border/70 p-4">
-          <div className="flex items-center gap-3 rounded-lg px-1 py-1">
-            <div className="bg-brand-gradient flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white">
+        <div className="space-y-2.5 border-t border-border/70 p-3.5">
+          <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-surface/60 px-2.5 py-2">
+            <div className="bg-brand-gradient flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white/10">
               {initials}
             </div>
             <div className="min-w-0">
@@ -165,7 +165,7 @@ export function AppLayout() {
                 {displayName}
               </p>
               {user?.email && (
-                <p className="truncate text-xs text-ink-muted">{user.email}</p>
+                <p className="truncate text-[11px] text-ink-muted">{user.email}</p>
               )}
             </div>
           </div>
@@ -173,7 +173,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface-subtle hover:text-ink"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-border/80 bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-all duration-150 hover:border-border-strong hover:bg-surface-subtle hover:text-ink"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
             Sign out

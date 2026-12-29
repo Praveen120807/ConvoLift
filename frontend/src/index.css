@@ -49,14 +49,36 @@
     color: #f8fafc;
     min-height: 100vh;
     background-image:
-      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(139, 92, 246, 0.11), transparent 65%),
-      radial-gradient(ellipse 50% 35% at 95% 0%, rgba(34, 211, 238, 0.06), transparent 60%);
+      radial-gradient(ellipse 85% 42% at 50% -12%, rgba(139, 92, 246, 0.13), transparent 62%),
+      radial-gradient(ellipse 48% 32% at 92% 2%, rgba(34, 211, 238, 0.07), transparent 58%);
     background-repeat: no-repeat;
+  }
+
+  ::selection {
+    background-color: rgba(139, 92, 246, 0.32);
+    color: #f8fafc;
   }
 
   button:not(:disabled),
   a[href] {
     cursor: pointer;
+  }
+
+  /* Refined dark scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0b1020;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #273449;
+    border-radius: 9999px;
+    border: 2px solid #0b1020;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #364761;
   }
 
   /* Subtle dark styling for native audio players & selects */
@@ -97,12 +119,28 @@
   }
 }
 
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 .animate-fade-in {
-  animation: fadeInUp 0.25s ease-out both;
+  animation: fadeInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #151d32 25%, #1f2b47 50%, #151d32 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in {
+  .animate-fade-in,
+  .skeleton {
     animation: none;
   }
   *,

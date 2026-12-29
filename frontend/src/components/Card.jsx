@@ -5,6 +5,7 @@ export function Card({
   className,
   padding = 'md',
   elevated = false,
+  interactive = false,
 }) {
   const paddingMap = {
     none: '',
@@ -16,8 +17,10 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border transition-colors duration-150',
+        'rounded-xl border border-border/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-all duration-150',
         elevated ? 'bg-surface-subtle' : 'bg-surface',
+        interactive &&
+          'hover:border-border-strong hover:bg-[#19233b] hover:shadow-lg hover:shadow-black/25',
         paddingMap[padding],
         className
       )}

@@ -299,7 +299,7 @@ export function ResumePage() {
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            className="mx-auto flex max-w-md flex-col items-center py-10"
+            className="mx-auto flex max-w-md flex-col items-center py-12 sm:py-16"
           >
             <div className="bg-brand-gradient flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm shadow-accent/25">
               <FileUp className="h-6 w-6" strokeWidth={1.75} />

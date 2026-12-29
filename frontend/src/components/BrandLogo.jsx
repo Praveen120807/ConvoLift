@@ -20,7 +20,7 @@ export function BrandLogo({ showTagline = false, compact = false, className }) {
           {APP_INFO.name}
         </div>
         {showTagline && (
-          <p className="truncate text-[11px] font-medium text-ink-muted">
+          <p className="mt-0.5 text-[10.5px] leading-snug font-medium text-ink-muted">
             {APP_INFO.tagline}
           </p>
         )}

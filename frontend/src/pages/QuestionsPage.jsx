@@ -137,9 +137,9 @@ export function QuestionsPage() {
         action={<StatusBadge tone="accent">GLM-5.3 Flash</StatusBadge>}
       />
 
-      <Card padding="lg" className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1.5">
+      <Card padding="lg" className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="space-y-1.5 lg:col-span-3">
             <label
               htmlFor="glm-category"
               className="block text-xs font-medium text-ink"
@@ -161,7 +161,7 @@ export function QuestionsPage() {
             </select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-2">
             <label
               htmlFor="glm-difficulty"
               className="block text-xs font-medium text-ink"
@@ -183,7 +183,7 @@ export function QuestionsPage() {
             </select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-5">
             <label
               htmlFor="glm-domain"
               className="block text-xs font-medium text-ink"
@@ -205,7 +205,7 @@ export function QuestionsPage() {
             </select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-2">
             <label
               htmlFor="glm-count"
               className="block text-xs font-medium text-ink"
@@ -237,7 +237,7 @@ export function QuestionsPage() {
           </label>
           <textarea
             id="glm-jd"
-            rows={3}
+            rows={4}
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
             placeholder="Paste role details or required skills to tailor the generated questions…"
