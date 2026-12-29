@@ -79,6 +79,11 @@ export const env = {
   sarvamPrismTimeoutMs: Number(process.env.SARVAM_PRISM_TIMEOUT_MS) > 0
     ? Number(process.env.SARVAM_PRISM_TIMEOUT_MS)
     : 30000,
+  sarvamGlmModel:
+    process.env.SARVAM_GLM_MODEL?.trim() || 'glm5.3-flash',
+  sarvamGlmTimeoutMs: Number(process.env.SARVAM_GLM_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_GLM_TIMEOUT_MS)
+    : 45000,
   upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || '',
   upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
   jwtSecret: process.env.JWT_SECRET?.trim() || '',
