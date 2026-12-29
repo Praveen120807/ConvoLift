@@ -36,6 +36,14 @@ enum ResumeStatus {
   FAILED
 }
 
+enum TestAssessmentStatus {
+  CONFIGURED
+  IN_PROGRESS
+  COMPLETING
+  COMPLETED
+  FAILED
+}
+
 model User {
   id           String             @id @default(uuid())
   email        String?            @unique
@@ -44,9 +52,10 @@ model User {
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
-  sessions     InterviewSession[]
-  resumes      Resume[]
-  clonedVoice  ClonedVoice?
+  sessions        InterviewSession[]
+  resumes         Resume[]
+  clonedVoice     ClonedVoice?
+  testAssessments TestAssessment[]
 }
 
 model InterviewSession {
@@ -249,4 +258,61 @@ model ClonedVoice {
   updatedAt        DateTime @updatedAt
 
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TestAssessment {
+  id                        String               @id @default(uuid())
+  userId                    String
+  language                  String               @default("en-IN") @db.VarChar(16)
+  proficiency               String               @db.VarChar(32)
+  category                  String               @db.VarChar(64)
+  interviewType             String               @db.VarChar(64)
+  durationMinutes           Int
+  personality               String               @db.VarChar(64)
+  status                    TestAssessmentStatus @default(CONFIGURED)
+
+  startedAt                 DateTime?
+  endedAt                   DateTime?
+  elapsedSeconds            Int                  @default(0)
+
+  overallScore              Int?
+  assessedProficiency       String?              @db.VarChar(64)
+  skillScores               Json                 @default("{}")
+  strongestResponses        Json                 @default("[]")
+  weakestResponses          Json                 @default("[]")
+  grammarMistakes           Json                 @default("[]")
+  vocabularySuggestions     Json                 @default("[]")
+  pronunciationObservations String[]             @default([])
+  communicationWeaknesses   String[]             @default([])
+  structureImprovements     String[]             @default([])
+  recommendations           String[]             @default([])
+  closingStatement          String?
+  summaryMessage            String?
+
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
+
+  user                      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  turns                     TestTurn[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, status])
+}
+
+model TestTurn {
+  id                   String         @id @default(uuid())
+  assessmentId         String
+  turnIndex            Int
+  interviewerQuestion  String
+  candidateTranscript  String?
+  detectedLanguage     String?        @db.VarChar(16)
+  audioDurationSeconds Int?
+  speechMetrics        Json?
+  createdAt            DateTime       @default(now())
+  answeredAt           DateTime?
+
+  assessment           TestAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, turnIndex])
+  @@index([assessmentId, createdAt])
 }

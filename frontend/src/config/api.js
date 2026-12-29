@@ -52,4 +52,12 @@ export const API_ENDPOINTS = {
     create: `${API_BASE_URL}/api/voices/create`,
     speak: `${API_BASE_URL}/api/voices/speak`,
   },
+  testAssessments: {
+    list: `${API_BASE_URL}/api/test-assessments`,
+    create: `${API_BASE_URL}/api/test-assessments`,
+    byId: (id) => `${API_BASE_URL}/api/test-assessments/${encodeURIComponent(id)}`,
+    start: (id) => `${API_BASE_URL}/api/test-assessments/${encodeURIComponent(id)}/start`,
+    answer: (id) => `${API_BASE_URL}/api/test-assessments/${encodeURIComponent(id)}/answer`,
+    complete: (id) => `${API_BASE_URL}/api/test-assessments/${encodeURIComponent(id)}/complete`,
+  },
 };

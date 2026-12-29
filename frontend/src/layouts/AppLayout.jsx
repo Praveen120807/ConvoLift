@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   AudioLines,
+  ClipboardCheck,
   FileText,
   FileUser,
   LayoutDashboard,
@@ -28,6 +29,13 @@ const NAV_ITEMS = [
     description: 'Practice studio',
     icon: Mic,
     mobile: true,
+  },
+  {
+    to: '/test',
+    label: 'Test',
+    description: 'Live AI assessment',
+    icon: ClipboardCheck,
+    mobile: false,
   },
   {
     to: '/report',
@@ -187,6 +195,21 @@ export function AppLayout() {
           <BrandLogo compact />
         </NavLink>
         <div className="flex items-center gap-2">
+          <NavLink
+            to="/test"
+            className={({ isActive }) =>
+              cn(
+                'rounded-lg border p-1.5 transition-colors',
+                isActive
+                  ? 'border-cyan-border bg-cyan-soft text-cyan'
+                  : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              )
+            }
+            aria-label="Test Assessment"
+            title="ConvoLift Test"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </NavLink>
           <NavLink
             to="/voice-studio"
             className={({ isActive }) =>

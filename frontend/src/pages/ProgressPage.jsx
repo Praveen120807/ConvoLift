@@ -10,6 +10,7 @@ import { LearningTrendsSection } from '../components/progress/LearningTrendsSect
 import { RecurringMistakesSection } from '../components/progress/RecurringMistakesSection';
 import { ImprovementHistorySection } from '../components/progress/ImprovementHistorySection';
 import { ProgressEmptyState } from '../components/progress/ProgressEmptyState';
+import { TestProgressSection } from '../components/progress/TestProgressSection';
 import {
   computeLearningTrends,
   computeMistakeCounts,
@@ -170,6 +171,8 @@ export function ProgressPage() {
           />
         </>
       )}
+
+      <TestProgressSection />
     </div>
   );
 }
