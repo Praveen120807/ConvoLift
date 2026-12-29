@@ -46,4 +46,9 @@ export const API_ENDPOINTS = {
     byResume: (resumeId) =>
       `${API_BASE_URL}/api/embeddings/match/${encodeURIComponent(resumeId)}`,
   },
+  voices: {
+    current: `${API_BASE_URL}/api/voices/current`,
+    create: `${API_BASE_URL}/api/voices/create`,
+    speak: `${API_BASE_URL}/api/voices/speak`,
+  },
 };

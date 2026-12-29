@@ -16,6 +16,7 @@ import { ReportSummary } from '../components/report/ReportSummary';
 import { TranscriptSection } from '../components/report/TranscriptSection';
 import { RefineTranscriptSection } from '../components/report/RefineTranscriptSection';
 import { AnswerIntelligenceSection } from '../components/report/AnswerIntelligenceSection';
+import { VoicePersonalizationSection } from '../components/voice/VoicePersonalizationSection';
 import { GrammarSection } from '../components/report/GrammarSection';
 import { VocabularySection } from '../components/report/VocabularySection';
 import { FillerWordsSection } from '../components/report/FillerWordsSection';
@@ -819,6 +820,11 @@ export function ReportPage() {
           isLive
         />
       )}
+
+      {/* Optional Voice Personalization (Sarvam Instant Voice Cloning Beta; Bulbul stays default) */}
+      <VoicePersonalizationSection
+        sampleText={liveAnalysis?.improvedAnswer || ''}
+      />
 
       {/* Bottom Navigation Actions */}
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
