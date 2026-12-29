@@ -1,5 +1,14 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { FileText, FileUser, LogOut, Mic, Sparkles, TrendingUp } from 'lucide-react';
+import {
+  AudioLines,
+  FileText,
+  FileUser,
+  LayoutDashboard,
+  LogOut,
+  Mic,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useSession } from '../context/SessionContext';
@@ -7,36 +16,57 @@ import { cn } from '../utils/cn';
 
 const NAV_ITEMS = [
   {
+    to: '/dashboard',
+    label: 'Dashboard',
+    description: 'Overview & next steps',
+    icon: LayoutDashboard,
+    mobile: false,
+  },
+  {
     to: '/record',
     label: 'Record',
-    description: 'Mock interviews',
+    description: 'Practice studio',
     icon: Mic,
+    mobile: true,
   },
   {
     to: '/report',
     label: 'Report',
     description: 'Feedback card',
     icon: FileText,
+    mobile: true,
   },
   {
     to: '/progress',
     label: 'Progress',
     description: 'History & trends',
     icon: TrendingUp,
+    mobile: true,
   },
   {
     to: '/resume',
     label: 'Resume',
-    description: 'PDF & questions',
+    description: 'PDF & skill match',
     icon: FileUser,
+    mobile: true,
   },
   {
     to: '/questions',
     label: 'Questions',
     description: 'GLM generator',
     icon: Sparkles,
+    mobile: true,
+  },
+  {
+    to: '/voice-studio',
+    label: 'Voice Studio',
+    description: 'Personalized speech generation',
+    icon: AudioLines,
+    mobile: false,
   },
 ];
+
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => item.mobile);
 
 const getInitials = (name, email) => {
   const source = (name || email || 'U').trim();
@@ -64,16 +94,18 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface md:flex">
-        <div className="px-5 pt-6 pb-5">
-          <BrandLogo showTagline />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-[#0e1528]/95 backdrop-blur-md md:flex">
+        <div className="border-b border-border/70 px-5 py-5">
+          <NavLink to="/dashboard" className="block focus:outline-none">
+            <BrandLogo showTagline />
+          </NavLink>
         </div>
 
         <nav
           aria-label="Primary navigation"
-          className="flex-1 space-y-1 px-3 py-2"
+          className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
         >
-          <p className="px-3 pb-2 text-[11px] font-medium tracking-wider text-ink-muted uppercase">
+          <p className="px-3 pb-2 text-[10px] font-semibold tracking-widest text-ink-muted uppercase">
             Workspace
           </p>
           {NAV_ITEMS.map(({ to, label, description, icon: Icon }) => (
@@ -82,18 +114,21 @@ export function AppLayout() {
               to={to}
               className={({ isActive }) =>
                 cn(
-                  'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150',
+                  'group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-150',
                   isActive
-                    ? 'bg-accent-soft text-accent'
+                    ? 'bg-accent-soft text-ink'
                     : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
                 )
               }
             >
               {({ isActive }) => (
                 <>
+                  {isActive && (
+                    <span className="bg-brand-gradient absolute inset-y-2 left-0 w-[3px] rounded-full" />
+                  )}
                   <Icon
                     className={cn(
-                      'h-[18px] w-[18px] shrink-0 transition-colors',
+                      'h-[17px] w-[17px] shrink-0 transition-colors',
                       isActive
                         ? 'text-accent'
                         : 'text-ink-muted group-hover:text-ink'
@@ -104,7 +139,7 @@ export function AppLayout() {
                     <div
                       className={cn(
                         'leading-none',
-                        isActive ? 'font-semibold' : 'font-medium'
+                        isActive ? 'font-semibold text-ink' : 'font-medium'
                       )}
                     >
                       {label}
@@ -120,9 +155,9 @@ export function AppLayout() {
         </nav>
 
         {/* Authenticated User Footer */}
-        <div className="space-y-2 border-t border-border p-4">
+        <div className="space-y-2.5 border-t border-border/70 p-4">
           <div className="flex items-center gap-3 rounded-lg px-1 py-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-xs font-semibold text-ink">
+            <div className="bg-brand-gradient flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white">
               {initials}
             </div>
             <div className="min-w-0">
@@ -138,7 +173,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+            className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface-subtle hover:text-ink"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
             Sign out
@@ -147,11 +182,28 @@ export function AppLayout() {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur-xs md:hidden">
-        <BrandLogo compact />
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-[#0e1528]/95 px-4 backdrop-blur-md md:hidden">
+        <NavLink to="/dashboard">
+          <BrandLogo compact />
+        </NavLink>
         <div className="flex items-center gap-2">
+          <NavLink
+            to="/voice-studio"
+            className={({ isActive }) =>
+              cn(
+                'rounded-lg border p-1.5 transition-colors',
+                isActive
+                  ? 'border-accent-border bg-accent-soft text-[#c4b5fd]'
+                  : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              )
+            }
+            aria-label="Voice Studio"
+            title="Voice Studio"
+          >
+            <AudioLines className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </NavLink>
           <div
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[11px] font-semibold text-ink"
+            className="bg-brand-gradient flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold text-white"
             title={displayName}
           >
             {initials}
@@ -159,7 +211,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-lg border border-border p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink"
+            className="rounded-lg border border-border bg-surface p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink"
             aria-label="Sign out"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -169,39 +221,42 @@ export function AppLayout() {
 
       {/* Main Content Area */}
       <main className="min-h-screen pb-24 md:pl-64 md:pb-12">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+        <div className="animate-fade-in mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
           <Outlet />
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (5 items, safe-area aware) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-xs md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-[#0e1528]/95 backdrop-blur-md md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid grid-cols-5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {MOBILE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
                 cn(
-                  'relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors',
-                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  'relative flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors',
+                  isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 )
               }
             >
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <span className="absolute top-0 h-0.5 w-10 rounded-full bg-accent" />
+                    <span className="bg-brand-gradient absolute top-0 h-0.5 w-8 rounded-full" />
                   )}
                   <Icon
-                    className="h-[19px] w-[19px]"
+                    className={cn(
+                      'h-[18px] w-[18px]',
+                      isActive ? 'text-accent' : 'text-ink-muted'
+                    )}
                     strokeWidth={isActive ? 2.2 : 1.75}
                   />
-                  <span>{label}</span>
+                  <span className="truncate">{label}</span>
                 </>
               )}
             </NavLink>

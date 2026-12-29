@@ -10,6 +10,8 @@ import { ReportPage } from './pages/ReportPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { ResumePage } from './pages/ResumePage';
 import { QuestionsPage } from './pages/QuestionsPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { VoiceStudioPage } from './pages/VoiceStudioPage';
 
 export default function App() {
   return (
@@ -27,16 +29,18 @@ export default function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<Navigate to="/record" replace />} />
+              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/record" element={<RecordPage />} />
               <Route path="/report" element={<ReportPage />} />
               <Route path="/report/:sessionId" element={<ReportPage />} />
               <Route path="/progress" element={<ProgressPage />} />
               <Route path="/resume" element={<ResumePage />} />
               <Route path="/questions" element={<QuestionsPage />} />
+              <Route path="/voice-studio" element={<VoiceStudioPage />} />
             </Route>
 
-            <Route path="*" element={<Navigate to="/record" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </BrowserRouter>
       </SessionProvider>
