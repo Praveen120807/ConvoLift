@@ -16,15 +16,15 @@
   --color-ink-secondary: #94a3b8;
   --color-ink-muted: #7c8da6;
 
-  /* Primary Violet & Secondary Cyan */
-  --color-accent: #8b5cf6;
-  --color-accent-hover: #7c3aed;
-  --color-accent-soft: rgba(139, 92, 246, 0.14);
-  --color-accent-border: rgba(139, 92, 246, 0.35);
+  /* Primary Hot Pink & Secondary Bright Orange */
+  --color-accent: #FF69B4;
+  --color-accent-hover: #FF4500;
+  --color-accent-soft: rgba(255, 105, 180, 0.14);
+  --color-accent-border: rgba(255, 105, 180, 0.38);
 
-  --color-cyan: #22d3ee;
-  --color-cyan-soft: rgba(34, 211, 238, 0.12);
-  --color-cyan-border: rgba(34, 211, 238, 0.32);
+  --color-cyan: #FFA500;
+  --color-cyan-soft: rgba(255, 165, 0, 0.12);
+  --color-cyan-border: rgba(255, 165, 0, 0.35);
 
   /* Semantic Status Colors */
   --color-success: #34d399;
@@ -49,13 +49,13 @@
     color: #f8fafc;
     min-height: 100vh;
     background-image:
-      radial-gradient(ellipse 85% 42% at 50% -12%, rgba(139, 92, 246, 0.13), transparent 62%),
-      radial-gradient(ellipse 48% 32% at 92% 2%, rgba(34, 211, 238, 0.07), transparent 58%);
+      radial-gradient(ellipse 85% 42% at 50% -12%, rgba(255, 105, 180, 0.13), transparent 62%),
+      radial-gradient(ellipse 48% 32% at 92% 2%, rgba(255, 165, 0, 0.08), transparent 58%);
     background-repeat: no-repeat;
   }
 
   ::selection {
-    background-color: rgba(139, 92, 246, 0.32);
+    background-color: rgba(255, 105, 180, 0.32);
     color: #f8fafc;
   }
 
@@ -98,11 +98,11 @@
 }
 
 .bg-brand-gradient {
-  background-image: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
+  background-image: linear-gradient(135deg, #FF69B4 0%, #FFA500 55%, #FF4500 100%);
 }
 
 .text-brand-gradient {
-  background-image: linear-gradient(135deg, #c4b5fd 0%, #22d3ee 100%);
+  background-image: linear-gradient(135deg, #FF85C2 0%, #FFA500 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
