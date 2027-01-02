@@ -2,7 +2,7 @@ import { cn } from '../utils/cn';
 
 const TONES = {
   neutral: 'bg-surface-subtle text-ink-secondary border-border',
-  accent: 'bg-accent-soft text-[#c4b5fd] border-accent-border',
+  accent: 'bg-accent-soft text-accent border-accent-border',
   cyan: 'bg-cyan-soft text-cyan border-cyan-border',
   success: 'bg-success-soft text-success border-success/25',
   warning: 'bg-warning-soft text-warning border-warning/25',

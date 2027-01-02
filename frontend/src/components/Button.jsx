@@ -4,7 +4,7 @@ const VARIANTS = {
   primary:
     'bg-brand-gradient text-white hover:brightness-110 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(139,92,246,0.24)]',
   secondary:
-    'bg-surface-subtle text-ink border border-border/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#23314f] hover:border-border-strong',
+    'bg-surface-subtle text-ink border border-border/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] hover:bg-[#D2B9A1] hover:border-border-strong',
   accent:
     'bg-brand-gradient text-white hover:brightness-110 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(139,92,246,0.24)]',
   ghost:

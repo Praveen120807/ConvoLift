@@ -102,7 +102,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-[#0e1528]/95 backdrop-blur-md md:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-[#DFCBB7]/95 backdrop-blur-md md:flex">
         <div className="border-b border-border/70 px-5 py-5">
           <NavLink to="/dashboard" className="block focus:outline-none">
             <BrandLogo showTagline />
@@ -138,7 +138,7 @@ export function AppLayout() {
                     className={cn(
                       'h-[17px] w-[17px] shrink-0 transition-colors',
                       isActive
-                        ? 'text-[#c4b5fd]'
+                        ? 'text-accent'
                         : 'text-ink-muted group-hover:text-ink'
                     )}
                     strokeWidth={isActive ? 2 : 1.75}
@@ -190,7 +190,7 @@ export function AppLayout() {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-[#0e1528]/95 px-4 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-[#DFCBB7]/95 px-4 backdrop-blur-md md:hidden">
         <NavLink to="/dashboard">
           <BrandLogo compact />
         </NavLink>
@@ -216,7 +216,7 @@ export function AppLayout() {
               cn(
                 'rounded-lg border p-1.5 transition-colors',
                 isActive
-                  ? 'border-accent-border bg-accent-soft text-[#c4b5fd]'
+                  ? 'border-accent-border bg-accent-soft text-accent'
                   : 'border-border bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
               )
             }
@@ -252,7 +252,7 @@ export function AppLayout() {
       {/* Mobile Bottom Navigation (5 items, safe-area aware) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-[#0e1528]/95 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-[#DFCBB7]/95 backdrop-blur-md md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid grid-cols-5">

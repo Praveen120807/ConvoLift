@@ -193,7 +193,7 @@ export function DashboardPage() {
               className="flex h-full flex-col justify-between gap-4 hover:border-accent-border hover:bg-surface-subtle"
             >
               <div className="space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent-border bg-accent-soft text-[#c4b5fd]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent-border bg-accent-soft text-accent">
                   <Sparkles className="h-4 w-4" strokeWidth={1.75} />
                 </div>
                 <h3 className="text-sm font-semibold text-ink">
@@ -204,7 +204,7 @@ export function DashboardPage() {
                   using GLM-5.3 Flash.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#c4b5fd] transition-transform group-hover:translate-x-0.5">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-accent transition-transform group-hover:translate-x-0.5">
                 Generate now <ArrowRight className="h-3.5 w-3.5" />
               </span>
             </Card>
